@@ -18,6 +18,7 @@ lg-plugin/
   com.dobuilder.sqlite_editor/
   com.dobuilder.startup/
   com.dobuilder.system_info/
+  com.dobuilder.server_manager/
   com.dobuilder.web_bookmarks/
 ```
 

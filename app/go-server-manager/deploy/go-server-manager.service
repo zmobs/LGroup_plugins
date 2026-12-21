@@ -1,0 +1,17 @@
+[Unit]
+Description=go-server-manager (encrypted Go + SQLite app manager)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 需要写 /etc/systemd/system 并切换运行用户，因此以 root 运行；
+# 托管应用本身以 serverapp 非 root 用户运行。
+User=root
+ExecStart=/usr/local/bin/go-server-manager serve --config /etc/go-server-manager/config.json
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

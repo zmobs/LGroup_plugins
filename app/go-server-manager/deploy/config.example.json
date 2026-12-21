@@ -1,0 +1,26 @@
+{
+  "listen": ":8443",
+  "publicUrl": "https://127.0.0.1:8443",
+  "dataDir": "/var/lib/go-server-manager",
+  "appsDir": "/var/lib/go-server-manager/apps",
+  "dbPath": "/var/lib/go-server-manager/state.db",
+  "templateDir": "/usr/local/share/go-server-manager/template/go-app",
+  "runUser": "serverapp",
+  "basePort": 9200,
+  "clockSkewSeconds": 300,
+  "tls": {
+    "certFile": "",
+    "keyFile": "",
+    "autoSelfSigned": true
+  },
+  "admin": {
+    "appId": "admin",
+    "key": "",
+    "keyVersion": 1
+  },
+  "runtime": {
+    "mode": "systemd",
+    "goBinary": "go",
+    "build": true
+  }
+}

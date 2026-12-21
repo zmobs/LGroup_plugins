@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 1,
+  "title": "服务器应用管理",
+  "onLoad": { "action": "gsm.config.get" },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "section",
+        "title": "连接",
+        "description": "服务器需先运行 go-server-manager。首次安装时终端会打印管理端 App ID 与密钥。",
+        "children": [
+          {
+            "type": "textField",
+            "bind": "form.serverUrl",
+            "label": "服务器 URL",
+            "placeholder": "https://192.168.1.10:8443",
+            "required": true
+          },
+          {
+            "type": "row",
+            "gap": "md",
+            "children": [
+              {
+                "type": "textField",
+                "bind": "form.appId",
+                "label": "App ID",
+                "placeholder": "admin",
+                "flex": 1,
+                "required": true
+              },
+              {
+                "type": "numberField",
+                "bind": "form.keyVersion",
+                "label": "密钥版本",
+                "min": 1,
+                "max": 1000000,
+                "step": 1,
+                "flex": 1
+              }
+            ]
+          },
+          {
+            "type": "textField",
+            "bind": "form.key",
+            "label": "密钥（base64）",
+            "placeholder": "init 输出的 32 字节 base64 密钥",
+            "required": true
+          },
+          {
+            "type": "row",
+            "gap": "md",
+            "align": "center",
+            "children": [
+              {
+                "type": "switch",
+                "bind": "form.insecureTls",
+                "label": "允许自签名证书"
+              },
+              {
+                "type": "numberField",
+                "bind": "form.timeoutSeconds",
+                "label": "超时（秒）",
+                "min": 5,
+                "max": 120,
+                "step": 1,
+                "flex": 1
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "justify": "end",
+            "gap": "sm",
+            "children": [
+              {
+                "type": "button",
+                "label": "保存配置",
+                "variant": "primary",
+                "onTap": {
+                  "action": "gsm.config.set",
+                  "params": {
+                    "serverUrl": "{{form.serverUrl}}",
+                    "appId": "{{form.appId}}",
+                    "keyVersion": "{{form.keyVersion}}",
+                    "key": "{{form.key}}",
+                    "insecureTls": "{{form.insecureTls}}",
+                    "timeoutSeconds": "{{form.timeoutSeconds}}"
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "测试连接",
+                "onTap": { "action": "gsm.ping" }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "机器状态",
+        "children": [
+          {
+            "type": "keyValue",
+            "items": [
+              { "label": "主机名", "value": { "bind": "state.machine.hostname" } },
+              { "label": "系统", "value": { "bind": "state.machine.os" } },
+              { "label": "架构", "value": { "bind": "state.machine.arch" } },
+              { "label": "CPU", "value": { "bind": "state.machine.cpus" } },
+              { "label": "内存总量", "value": { "bind": "state.machine.memoryTotal" } },
+              { "label": "可用内存", "value": { "bind": "state.machine.memoryAvailable" } },
+              { "label": "磁盘可用", "value": { "bind": "state.machine.diskFree" } },
+              { "label": "管理器版本", "value": { "bind": "state.version" } }
+            ]
+          },
+          {
+            "type": "row",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "刷新状态",
+                "onTap": { "action": "gsm.status" }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "新建应用",
+        "children": [
+          {
+            "type": "row",
+            "gap": "md",
+            "children": [
+              {
+                "type": "textField",
+                "bind": "form.createId",
+                "label": "应用 id",
+                "placeholder": "billing",
+                "flex": 1
+              },
+              {
+                "type": "textField",
+                "bind": "form.createName",
+                "label": "显示名称",
+                "placeholder": "Billing API",
+                "flex": 1
+              },
+              {
+                "type": "numberField",
+                "bind": "form.createPort",
+                "label": "端口（0=自动）",
+                "min": 0,
+                "max": 65535,
+                "step": 1,
+                "flex": 1
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "justify": "end",
+            "gap": "sm",
+            "children": [
+              {
+                "type": "button",
+                "label": "创建应用",
+                "variant": "primary",
+                "confirm": {
+                  "title": "创建应用",
+                  "message": "将复制 Go + SQLite 模板并启动服务，返回的密钥只显示一次。",
+                  "actionLabel": "继续创建"
+                },
+                "onTap": {
+                  "action": "gsm.apps.create",
+                  "params": {
+                    "id": "{{form.createId}}",
+                    "name": "{{form.createName}}",
+                    "port": "{{form.createPort}}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "应用列表",
+        "children": [
+          {
+            "type": "row",
+            "justify": "end",
+            "gap": "sm",
+            "children": [
+              {
+                "type": "button",
+                "label": "刷新列表",
+                "onTap": { "action": "gsm.apps.list" }
+              }
+            ]
+          },
+          {
+            "type": "dataGrid",
+            "rows": { "bind": "state.apps" },
+            "columns": [
+              { "key": "id", "label": "ID" },
+              { "key": "name", "label": "名称" },
+              { "key": "status", "label": "状态" },
+              { "key": "port", "label": "端口" },
+              { "key": "currentVersion", "label": "配置版本" }
+            ],
+            "emptyText": "还没有托管应用；填写 id 与名称后创建。",
+            "rowActions": [
+              {
+                "label": "启动",
+                "onTap": {
+                  "action": "gsm.apps.start",
+                  "params": { "id": "{{item.id}}" }
+                }
+              },
+              {
+                "label": "停止",
+                "onTap": {
+                  "action": "gsm.apps.stop",
+                  "params": { "id": "{{item.id}}" }
+                }
+              },
+              {
+                "label": "重启",
+                "onTap": {
+                  "action": "gsm.apps.restart",
+                  "params": { "id": "{{item.id}}" }
+                }
+              },
+              {
+                "label": "日志",
+                "onTap": {
+                  "action": "gsm.apps.logs",
+                  "params": { "id": "{{item.id}}", "lines": 200 }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "维护",
+        "description": "删除应用或轮换密钥；删除前请确认数据是否需要保留。",
+        "children": [
+          {
+            "type": "row",
+            "gap": "md",
+            "children": [
+              {
+                "type": "textField",
+                "bind": "form.targetId",
+                "label": "目标应用 id",
+                "placeholder": "billing",
+                "flex": 1
+              },
+              {
+                "type": "switch",
+                "bind": "form.keepData",
+                "label": "删除时保留数据"
+              },
+              {
+                "type": "switch",
+                "bind": "form.revokePrevious",
+                "label": "轮换后吊销旧密钥"
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "justify": "end",
+            "gap": "sm",
+            "children": [
+              {
+                "type": "button",
+                "label": "查看详情",
+                "onTap": {
+                  "action": "gsm.apps.get",
+                  "params": { "id": "{{form.targetId}}" }
+                }
+              },
+              {
+                "type": "button",
+                "label": "轮换密钥",
+                "variant": "primary",
+                "confirm": {
+                  "title": "轮换密钥",
+                  "message": "将生成新的密钥版本；应用需要同步更新配置。",
+                  "actionLabel": "继续轮换"
+                },
+                "onTap": {
+                  "action": "gsm.apps.rotate",
+                  "params": {
+                    "id": "{{form.targetId}}",
+                    "revokePrevious": "{{form.revokePrevious}}"
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "删除应用",
+                "variant": "danger",
+                "confirm": {
+                  "title": "删除应用",
+                  "message": "将停止并移除应用的 systemd 服务，此操作难以撤销。",
+                  "actionLabel": "继续删除"
+                },
+                "onTap": {
+                  "action": "gsm.apps.delete",
+                  "params": {
+                    "id": "{{form.targetId}}",
+                    "keepData": "{{form.keepData}}"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "keyValue",
+            "items": [
+              { "label": "新密钥版本", "value": { "bind": "state.lastKeyVersion" } },
+              { "label": "新密钥", "value": { "bind": "state.lastKey" } }
+            ],
+            "visibleIf": { "path": "state.lastKey", "empty": false }
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "日志输出",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.logs.output" },
+            "maxLines": 10
+          },
+          {
+            "type": "text",
+            "text": { "bind": "state.lastJson" },
+            "tone": "secondary",
+            "size": "small",
+            "maxLines": 10
+          }
+        ]
+      }
+    ]
+  }
+}

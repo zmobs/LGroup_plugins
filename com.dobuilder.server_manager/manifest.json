@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.server_manager",
+  "name": "服务器应用管理",
+  "version": "1.0.0",
+  "description": "通过加密 HTTP 连接远端 go-server-manager：查看机器与 Go 应用状态，创建、删除、启停应用，轮换密钥与查看日志。",
+  "minAppVersion": "1.1.1",
+  "uiKind": "declarative",
+  "permissions": ["network"],
+  "compatibility": {
+    "roles": ["primary"],
+    "platforms": ["windows", "macos", "linux"]
+  },
+  "ui": "ui.json",
+  "uses": [
+    "gsm.config.get",
+    "gsm.config.set",
+    "gsm.ping",
+    "gsm.status",
+    "gsm.apps.list",
+    "gsm.apps.get",
+    "gsm.apps.create",
+    "gsm.apps.delete",
+    "gsm.apps.start",
+    "gsm.apps.stop",
+    "gsm.apps.restart",
+    "gsm.apps.rotate",
+    "gsm.apps.logs"
+  ]
+}
