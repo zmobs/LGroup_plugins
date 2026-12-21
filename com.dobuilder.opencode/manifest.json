@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.opencode",
+  "name": "OpenCode 工具",
+  "version": "1.0.1",
+  "description": "配置 OpenCode Go API Key 在「数据大盘」查看额度，并扫描、清理 OpenCode 数据或一键卸载重装。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "compatibility": {
+    "roles": ["primary"],
+    "platforms": []
+  },
+  "ui": "ui.json",
+  "cleanup": "cleanup.json",
+  "permissions": ["files", "process"],
+  "uses": [
+    "opencode_tool.load",
+    "opencode_quota.load",
+    "opencode_quota.save",
+    "app_traces.save_settings",
+    "app_traces.scan",
+    "app_traces.clean",
+    "app_traces.kill_processes",
+    "app_traces.reinstall",
+    "ui.close"
+  ],
+  "dashboard": {
+    "panels": [
+      {
+        "id": "opencode_quota.rolling",
+        "title": "5 小时额度",
+        "description": "滚动 5 小时窗口的已用百分比。",
+        "icon": "timer",
+        "group": "OpenCode 额度",
+        "priority": 20,
+        "display": "dsl",
+        "card": "card_window.json",
+        "metrics": ["opencode_quota.rolling.usedPercent"],
+        "dataSource": "opencode_quota",
+        "settings": "settings.json"
+      },
+      {
+        "id": "opencode_quota.weekly",
+        "title": "本周额度",
+        "description": "本周窗口的已用百分比。",
+        "icon": "calendar",
+        "group": "OpenCode 额度",
+        "priority": 21,
+        "display": "progress",
+        "card": "card_window.json",
+        "metrics": ["opencode_quota.weekly.usedPercent"],
+        "dataSource": "opencode_quota",
+        "settings": "settings.json"
+      },
+      {
+        "id": "opencode_quota.monthly",
+        "title": "本月额度",
+        "description": "本月窗口的已用百分比。",
+        "icon": "calendar_month",
+        "group": "OpenCode 额度",
+        "priority": 22,
+        "display": "progress",
+        "card": "card_window.json",
+        "metrics": ["opencode_quota.monthly.usedPercent"],
+        "dataSource": "opencode_quota",
+        "settings": "settings.json"
+      },
+      {
+        "id": "opencode_quota",
+        "title": "额度汇总",
+        "description": "把 5 小时、本周、本月三个额度合并到一块面板。",
+        "icon": "dashboard",
+        "group": "OpenCode 额度",
+        "priority": 23,
+        "display": "status",
+        "card": "card_summary.json",
+        "metrics": [
+          "opencode_quota.rolling.usedPercent",
+          "opencode_quota.weekly.usedPercent",
+          "opencode_quota.monthly.usedPercent"
+        ],
+        "dataSource": "opencode_quota",
+        "settings": "settings.json"
+      }
+    ]
+  }
+}

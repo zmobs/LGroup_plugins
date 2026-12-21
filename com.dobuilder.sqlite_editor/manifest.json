@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.sqlite_editor",
+  "name": "SQLite 编辑工具",
+  "version": "1.2.0",
+  "description": "打开 SQLite 数据库，浏览表结构与分页数据，支持行级增删改与 SQL 查询。",
+  "minAppVersion": "1.1.1",
+  "uiKind": "script",
+  "permissions": ["files"],
+  "compatibility": {
+    "roles": [],
+    "platforms": ["windows", "macos"]
+  },
+  "runtime": {
+    "entry": "main.js"
+  },
+  "uses": [
+    "ui.pick_file",
+    "ui.set_form",
+    "ui.close",
+    "sqlite.open",
+    "sqlite.close",
+    "sqlite.tables",
+    "sqlite.table",
+    "sqlite.page",
+    "sqlite.row.load",
+    "sqlite.row.blank",
+    "sqlite.row.insert",
+    "sqlite.row.update",
+    "sqlite.row.delete",
+    "sqlite.exec"
+  ]
+}

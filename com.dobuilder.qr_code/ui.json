@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "title": "二维码生成",
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "输入文本后在本机生成二维码，最多 256 个字符。不会发起任何网络请求。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "textField",
+        "bind": "form.text",
+        "label": "文本内容",
+        "placeholder": "输入网址、文本或任意内容，例如 https://example.com",
+        "maxLength": 256,
+        "multiline": true,
+        "required": true
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "justify": "end",
+        "children": [
+          {
+            "type": "button",
+            "label": "生成二维码",
+            "variant": "primary",
+            "onTap": {
+              "action": "generate",
+              "params": {
+                "text": "{{form.text}}"
+              }
+            }
+          },
+          {
+            "type": "button",
+            "label": "保存图片",
+            "variant": "secondary",
+            "visibleIf": {
+              "path": "state.qrImage",
+              "exists": true
+            },
+            "onTap": {
+              "action": "save",
+              "params": {
+                "text": "{{form.text}}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "image",
+        "src": {
+          "bind": "state.qrImage"
+        },
+        "height": "lg",
+        "fit": "contain",
+        "visibleIf": {
+          "path": "state.qrImage",
+          "exists": true
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "bind": "state.qrText"
+        },
+        "tone": "secondary",
+        "size": "small",
+        "visibleIf": {
+          "path": "state.qrText",
+          "exists": true
+        }
+      }
+    ]
+  }
+}

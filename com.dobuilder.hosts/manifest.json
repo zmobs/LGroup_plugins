@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.hosts",
+  "name": "Hosts 编辑",
+  "version": "1.1.0",
+  "description": "查看并编辑系统 hosts 域名映射，支持条目启用/停用与源码编辑，保存前自动备份并申请管理员权限。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "permissions": ["files", "process"],
+  "compatibility": {
+    "roles": [],
+    "platforms": ["windows"]
+  },
+  "ui": "ui.json",
+  "uses": [
+    "hosts.load",
+    "hosts.save",
+    "hosts.apply",
+    "ui.set_form",
+    "ui.close"
+  ]
+}

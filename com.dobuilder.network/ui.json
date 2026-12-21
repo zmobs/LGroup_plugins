@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "title": "本机 IP",
+  "onLoad": {
+    "action": "network.load"
+  },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "公网出口由第三方公开服务查询，可能会显示代理所在地；查询记录只保存在本机，不参与云备份。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "section",
+        "title": "公网出口",
+        "children": [
+          {
+            "type": "text",
+            "text": {
+              "bind": "state.publicIp"
+            },
+            "size": "title",
+            "weight": "bold",
+            "visibleIf": {
+              "path": "state.hasPublic",
+              "equals": true
+            }
+          },
+          {
+            "type": "text",
+            "text": {
+              "bind": "state.publicSummary"
+            },
+            "tone": "secondary",
+            "visibleIf": {
+              "path": "state.publicSummary",
+              "empty": false
+            }
+          },
+          {
+            "type": "text",
+            "text": {
+              "bind": "state.publicSource"
+            },
+            "tone": "secondary",
+            "size": "small",
+            "visibleIf": {
+              "path": "state.publicSource",
+              "empty": false
+            }
+          },
+          {
+            "type": "status",
+            "text": {
+              "bind": "state.publicError"
+            },
+            "tone": "warning",
+            "icon": "warning",
+            "visibleIf": {
+              "path": "state.publicError",
+              "empty": false
+            }
+          },
+          {
+            "type": "text",
+            "text": "还没有查询到公网地址，点击下面的刷新重试。",
+            "tone": "secondary",
+            "size": "small",
+            "visibleIf": {
+              "path": "state.hasPublic",
+              "equals": false
+            }
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "justify": "end",
+        "children": [
+          {
+            "type": "button",
+            "label": "刷新",
+            "variant": "primary",
+            "onTap": {
+              "action": "network.load"
+            }
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "IP 记录",
+        "description": "最近 200 条，只保存在本机 SQLite。",
+        "children": [
+          {
+            "type": "list",
+            "items": {
+              "bind": "state.history"
+            },
+            "emptyText": "还没有记录，刷新一次就会记下当前公网 IP。",
+            "item": {
+              "type": "column",
+              "gap": "xs",
+              "children": [
+                {
+                  "type": "row",
+                  "gap": "sm",
+                  "align": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": {
+                        "bind": "item.ip"
+                      },
+                      "weight": "medium"
+                    },
+                    {
+                      "type": "text",
+                      "text": {
+                        "bind": "item.time"
+                      },
+                      "tone": "secondary",
+                      "size": "small"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": {
+                    "bind": "item.summary"
+                  },
+                  "tone": "secondary",
+                  "size": "small",
+                  "visibleIf": {
+                    "path": "item.summary",
+                    "empty": false
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "清空记录",
+                "variant": "danger",
+                "disabledIf": {
+                  "path": "state.historyCount",
+                  "equals": 0
+                },
+                "confirm": {
+                  "title": "清空 IP 记录",
+                  "message": "将删除本机保存的公网 IP 查看记录，此操作无法撤销。",
+                  "actionLabel": "清空"
+                },
+                "onTap": {
+                  "action": "network.clear_history"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "局域网地址",
+        "children": [
+          {
+            "type": "list",
+            "items": {
+              "bind": "state.local"
+            },
+            "emptyText": "未发现可用的网络地址。",
+            "item": {
+              "type": "row",
+              "gap": "sm",
+              "align": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "text": {
+                    "bind": "item.name"
+                  },
+                  "weight": "medium"
+                },
+                {
+                  "type": "text",
+                  "text": {
+                    "bind": "item.address"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": {
+                    "bind": "item.type"
+                  },
+                  "tone": "secondary",
+                  "size": "small"
+                },
+                {
+                  "type": "text",
+                  "text": {
+                    "bind": "item.loopback"
+                  },
+                  "tone": "secondary",
+                  "size": "small",
+                  "visibleIf": {
+                    "path": "item.loopback",
+                    "empty": false
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "status",
+            "text": {
+              "bind": "state.localError"
+            },
+            "tone": "warning",
+            "icon": "warning",
+            "visibleIf": {
+              "path": "state.localError",
+              "empty": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

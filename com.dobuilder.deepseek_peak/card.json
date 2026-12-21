@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "root": {
+    "type": "column",
+    "gap": "sm",
+    "justify": "center",
+    "children": [
+      {
+        "type": "status",
+        "text": { "bind": "state.headline" },
+        "tone": { "bind": "state.tone" },
+        "icon": { "bind": "state.icon" },
+        "color": { "bind": "state.accent" }
+      },
+      {
+        "type": "text",
+        "text": { "bind": "state.detail" },
+        "size": "small",
+        "tone": "secondary",
+        "maxLines": 2,
+        "visibleIf": { "path": "env.compact", "equals": false }
+      },
+      {
+        "type": "row",
+        "justify": "spaceBetween",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.remainingLabel" },
+            "size": "small",
+            "tone": "secondary"
+          },
+          {
+            "type": "text",
+            "text": { "bind": "state.switchAt", "format": "countdown" },
+            "size": "body",
+            "weight": "medium",
+            "color": { "bind": "state.accent" }
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": { "bind": "state.switchText" },
+        "size": "small",
+        "tone": "secondary",
+        "maxLines": 1,
+        "visibleIf": { "path": "env.compact", "equals": false }
+      }
+    ]
+  }
+}

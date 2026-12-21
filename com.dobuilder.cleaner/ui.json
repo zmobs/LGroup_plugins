@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "title": "C 盘清理",
+  "onLoad": {
+    "action": "cleaner.scan"
+  },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "扫描临时文件、系统更新缓存、回收站与缩略图缓存。清理会永久删除选中内容，执行前请关闭正在运行的程序。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "keyValue",
+        "items": [
+          {
+            "label": "可释放空间",
+            "value": { "bind": "state.totalLabel" }
+          },
+          {
+            "label": "可清理项",
+            "value": { "bind": "state.availableCount" }
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "align": "center",
+        "children": [
+          {
+            "type": "button",
+            "label": "重新扫描",
+            "variant": "secondary",
+            "disabledIf": { "path": "state.scanning", "equals": true },
+            "onTap": { "action": "cleaner.scan" }
+          },
+          {
+            "type": "button",
+            "label": "全选",
+            "variant": "text",
+            "disabledIf": { "path": "state.scanning", "equals": true },
+            "onTap": {
+              "action": "ui.set_form",
+              "params": { "selected": "{{state.selectAll}}" }
+            }
+          },
+          {
+            "type": "button",
+            "label": "取消全选",
+            "variant": "text",
+            "disabledIf": { "path": "state.scanning", "equals": true },
+            "onTap": {
+              "action": "ui.set_form",
+              "params": { "selected": "{{state.selectNone}}" }
+            }
+          },
+          {
+            "type": "button",
+            "label": "清理选中",
+            "variant": "danger",
+            "disabledIf": { "path": "state.cleaning", "equals": true },
+            "confirm": {
+              "title": "确认清理",
+              "message": "将永久删除选中的清理项，此操作不可撤销。",
+              "actionLabel": "立即清理"
+            },
+            "onTap": {
+              "action": "cleaner.clean",
+              "params": { "selection": "{{form.selected}}" }
+            }
+          }
+        ]
+      },
+      {
+        "type": "progress",
+        "value": { "bind": "state.progress" },
+        "label": "扫描中…",
+        "visibleIf": { "path": "state.scanning", "equals": true }
+      },
+      {
+        "type": "status",
+        "text": "清理中，请稍候…",
+        "tone": "warning",
+        "icon": "info",
+        "visibleIf": { "path": "state.cleaning", "equals": true }
+      },
+      {
+        "type": "dataGrid",
+        "rows": { "bind": "state.categories" },
+        "selectBind": "form.selected",
+        "emptyText": "正在读取清理项…",
+        "columns": [
+          { "key": "name", "label": "清理项" },
+          { "key": "bytes", "label": "占用", "format": "bytes" },
+          { "key": "fileCount", "label": "文件数" },
+          { "key": "adminLabel", "label": "权限" },
+          { "key": "statusLabel", "label": "状态" }
+        ],
+        "rowActions": [
+          {
+            "label": "清理此项",
+            "variant": "danger",
+            "disabledIf": { "path": "item.available", "equals": false },
+            "confirm": {
+              "title": "清理此项目",
+              "message": "将永久删除该项目里的文件，执行前请确认没有正在使用的程序。",
+              "actionLabel": "清理"
+            },
+            "onTap": {
+              "action": "cleaner.clean",
+              "params": { "ids": ["{{item.id}}"] }
+            }
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "提示：标记为「需管理员」的项目需要以管理员身份运行本软件才能完全清理；被占用或权限不足的文件会保留并计入失败项。",
+        "tone": "secondary",
+        "size": "small"
+      }
+    ]
+  }
+}

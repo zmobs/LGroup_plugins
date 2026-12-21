@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.startup",
+  "name": "启动项管理",
+  "version": "1.2.0",
+  "description": "查看注册表 Run 与启动文件夹中的登录启动项，支持启用、停用、删除、新增、复制命令与导出，与系统任务管理器保持一致。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "permissions": ["process", "files", "clipboard"],
+  "compatibility": {
+    "roles": [],
+    "platforms": ["windows"]
+  },
+  "ui": "ui.json",
+  "uses": [
+    "startup.load",
+    "startup.set_enabled",
+    "startup.delete",
+    "startup.add",
+    "startup.copy_command",
+    "startup.export",
+    "ui.set_form",
+    "ui.close"
+  ]
+}

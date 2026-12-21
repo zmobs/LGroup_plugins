@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "title": "OpenCode 额度",
+  "onLoad": {
+    "action": "opencode_quota.load"
+  },
+  "root": {
+    "type": "column",
+    "gap": "md",
+    "children": [
+      {
+        "type": "text",
+        "text": "填入 OpenCode Go 订阅的 API Key 后，首页实时信息面板可以展示 5 小时、每周和每月三个额度窗口。Key 会使用本机凭据保护后保存。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "textField",
+        "bind": "form.apiKey",
+        "label": "Go API Key",
+        "placeholder": "在 opencode.ai/console 创建",
+        "maxLength": 512,
+        "secret": true
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "justify": "end",
+        "children": [
+          {
+            "type": "button",
+            "label": "清除 Key",
+            "variant": "danger",
+            "confirm": {
+              "title": "清除 API Key",
+              "message": "清除后额度面板将停止刷新，确定继续吗？",
+              "actionLabel": "清除"
+            },
+            "onTap": {
+              "action": "opencode_quota.save",
+              "params": {
+                "apiKey": "",
+                "close": true
+              }
+            }
+          },
+          {
+            "type": "button",
+            "label": "保存并测试",
+            "variant": "primary",
+            "onTap": {
+              "action": "opencode_quota.save",
+              "params": {
+                "apiKey": "{{form.apiKey}}",
+                "close": true
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

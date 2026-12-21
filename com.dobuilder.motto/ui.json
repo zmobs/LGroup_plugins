@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "title": "座右铭",
+  "onLoad": { "action": "motto.load" },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "可以写下多条座右铭，卡片会按设定的间隔自动滚动切换；保存后立即生效。",
+        "tone": "secondary",
+        "size": "body"
+      },
+      {
+        "type": "section",
+        "title": "内容",
+        "children": [
+          {
+            "type": "repeater",
+            "bind": "form.mottos",
+            "minItems": 1,
+            "maxItems": 10,
+            "itemMaxLength": 120,
+            "addLabel": "添加一条",
+            "removeLabel": "删除这条",
+            "item": {
+              "type": "textField",
+              "bind": "item",
+              "maxLength": 120,
+              "multiline": true,
+              "placeholder": "例如：把复杂留给自己，把简单留给用户。"
+            }
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "gap": "md",
+        "children": [
+          {
+            "type": "numberField",
+            "bind": "form.intervalSeconds",
+            "label": "滚动间隔",
+            "min": 1,
+            "max": 3600,
+            "suffix": "秒"
+          },
+          {
+            "type": "select",
+            "bind": "form.fontFamily",
+            "label": "字体",
+            "options": [
+              { "value": "", "label": "跟随应用默认" },
+              { "value": "Microsoft YaHei UI", "label": "微软雅黑 UI" },
+              { "value": "SimSun", "label": "宋体" },
+              { "value": "SimHei", "label": "黑体" },
+              { "value": "KaiTi", "label": "楷体" },
+              { "value": "Consolas", "label": "等宽 Consolas" }
+            ]
+          },
+          {
+            "type": "select",
+            "bind": "form.fontSize",
+            "label": "字号",
+            "options": [
+              { "value": 12, "label": "12 px" },
+              { "value": 14, "label": "14 px" },
+              { "value": 16, "label": "16 px" },
+              { "value": 18, "label": "18 px" },
+              { "value": 20, "label": "20 px" },
+              { "value": 24, "label": "24 px" },
+              { "value": 28, "label": "28 px" },
+              { "value": 32, "label": "32 px" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "预览",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "form.mottos", "format": "firstNonEmpty" },
+            "fontFamily": { "bind": "form.fontFamily" },
+            "fontSize": { "bind": "form.fontSize" },
+            "align": "center",
+            "maxLines": 2
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "justify": "end",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "button",
+            "label": "取消",
+            "variant": "text",
+            "onTap": { "action": "ui.close" }
+          },
+          {
+            "type": "button",
+            "label": "保存",
+            "variant": "primary",
+            "onTap": {
+              "action": "motto.save",
+              "params": {
+                "mottos": "{{form.mottos}}",
+                "intervalSeconds": "{{form.intervalSeconds}}",
+                "fontFamily": "{{form.fontFamily}}",
+                "fontSize": "{{form.fontSize}}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

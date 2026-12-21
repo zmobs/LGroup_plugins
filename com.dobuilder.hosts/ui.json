@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 1,
+  "title": "Hosts 编辑",
+  "onLoad": {
+    "action": "hosts.load"
+  },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "hosts 文件用于把域名固定解析到指定 IP。保存前会自动备份原文件；普通权限下会弹出 Windows 授权窗口。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "keyValue",
+        "items": [
+          {
+            "label": "文件位置",
+            "value": { "bind": "state.filePath" }
+          },
+          {
+            "label": "映射条数",
+            "value": { "bind": "state.count" }
+          },
+          {
+            "label": "已启用",
+            "value": { "bind": "state.enabledCount" }
+          },
+          {
+            "label": "当前权限",
+            "value": { "bind": "state.elevatedLabel" }
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "align": "center",
+        "children": [
+          {
+            "type": "button",
+            "label": "重新加载",
+            "variant": "secondary",
+            "confirm": {
+              "title": "重新加载 hosts",
+              "message": "未保存的修改会被丢弃，确定重新读取系统 hosts 文件吗？",
+              "actionLabel": "重新加载"
+            },
+            "onTap": { "action": "hosts.load" }
+          },
+          {
+            "type": "button",
+            "label": "添加映射",
+            "variant": "secondary",
+            "onTap": {
+              "action": "ui.set_form",
+              "params": {
+                "addOpen": true,
+                "add.ip": "127.0.0.1",
+                "add.hostnames": "",
+                "add.comment": ""
+              }
+            }
+          },
+          {
+            "type": "button",
+            "label": "保存",
+            "variant": "primary",
+            "disabledIf": { "path": "state.saving", "equals": true },
+            "confirm": {
+              "title": "保存 hosts 文件",
+              "message": "保存会写入系统 hosts 文件，普通权限下会弹出管理员授权窗口。确定继续吗？",
+              "actionLabel": "继续保存"
+            },
+            "onTap": {
+              "action": "hosts.save",
+              "params": { "text": "{{form.text}}" }
+            }
+          }
+        ]
+      },
+      {
+        "type": "status",
+        "text": "有未保存的修改，点击「保存」后才会写入系统文件。",
+        "tone": "warning",
+        "icon": "warning",
+        "visibleIf": { "path": "state.dirty", "equals": true }
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "align": "center",
+        "children": [
+          {
+            "type": "button",
+            "label": "条目视图",
+            "variant": "secondary",
+            "onTap": {
+              "action": "ui.set_form",
+              "params": { "view": "entries" }
+            }
+          },
+          {
+            "type": "button",
+            "label": "源码视图",
+            "variant": "secondary",
+            "onTap": {
+              "action": "ui.set_form",
+              "params": { "view": "source" }
+            }
+          }
+        ]
+      },
+      {
+        "type": "dataGrid",
+        "rows": { "bind": "state.entries" },
+        "emptyText": "还没有可识别的映射条目，可以点「添加映射」或切换到源码视图手动编辑。",
+        "visibleIf": { "path": "form.view", "equals": "entries" },
+        "columns": [
+          { "key": "ip", "label": "IP" },
+          { "key": "hostnameText", "label": "主机名" },
+          { "key": "comment", "label": "备注" },
+          { "key": "statusLabel", "label": "状态" }
+        ],
+        "rowActions": [
+          {
+            "label": "启用",
+            "variant": "text",
+            "disabledIf": { "path": "item.enabled", "equals": true },
+            "onTap": {
+              "action": "hosts.apply",
+              "params": {
+                "text": "{{form.text}}",
+                "op": "toggle",
+                "entry": {
+                  "lineIndex": "{{item.lineIndex}}",
+                  "ip": "{{item.ip}}",
+                  "hostnames": "{{item.hostnames}}",
+                  "enabled": "{{item.enabled}}",
+                  "comment": "{{item.comment}}"
+                },
+                "enabled": true
+              }
+            }
+          },
+          {
+            "label": "停用",
+            "variant": "text",
+            "disabledIf": { "path": "item.enabled", "equals": false },
+            "onTap": {
+              "action": "hosts.apply",
+              "params": {
+                "text": "{{form.text}}",
+                "op": "toggle",
+                "entry": {
+                  "lineIndex": "{{item.lineIndex}}",
+                  "ip": "{{item.ip}}",
+                  "hostnames": "{{item.hostnames}}",
+                  "enabled": "{{item.enabled}}",
+                  "comment": "{{item.comment}}"
+                },
+                "enabled": false
+              }
+            }
+          },
+          {
+            "label": "编辑",
+            "variant": "text",
+            "onTap": {
+              "action": "ui.set_form",
+              "params": {
+                "editOpen": true,
+                "edit.lineIndex": "{{item.lineIndex}}",
+                "edit.originalIp": "{{item.ip}}",
+                "edit.originalHostnames": "{{item.hostnameText}}",
+                "edit.enabled": "{{item.enabled}}",
+                "edit.ip": "{{item.ip}}",
+                "edit.hostnames": "{{item.hostnameText}}",
+                "edit.comment": "{{item.comment}}"
+              }
+            }
+          },
+          {
+            "label": "删除",
+            "variant": "danger",
+            "confirm": {
+              "title": "删除映射",
+              "message": "将删除这条域名映射，保存后才会写入系统文件。",
+              "actionLabel": "删除"
+            },
+            "onTap": {
+              "action": "hosts.apply",
+              "params": {
+                "text": "{{form.text}}",
+                "op": "delete",
+                "entry": {
+                  "lineIndex": "{{item.lineIndex}}",
+                  "ip": "{{item.ip}}",
+                  "hostnames": "{{item.hostnames}}",
+                  "enabled": "{{item.enabled}}",
+                  "comment": "{{item.comment}}"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "codeEditor",
+        "bind": "form.text",
+        "label": "hosts 源码",
+        "placeholder": "# 每行一条映射，例如：\n127.0.0.1 example.com",
+        "minLines": 14,
+        "maxLines": 30,
+        "visibleIf": { "path": "form.view", "equals": "source" }
+      },
+      {
+        "type": "dialog",
+        "bind": "form.addOpen",
+        "title": "添加映射",
+        "description": "IP 支持 IPv4 / IPv6；主机名用空格或逗号分隔。",
+        "closeLabel": "取消",
+        "children": [
+          {
+            "type": "textField",
+            "bind": "form.add.ip",
+            "label": "IP 地址",
+            "placeholder": "127.0.0.1",
+            "maxLength": 64,
+            "required": true
+          },
+          {
+            "type": "textField",
+            "bind": "form.add.hostnames",
+            "label": "主机名 / 域名",
+            "placeholder": "example.com www.example.com",
+            "maxLength": 2048,
+            "required": true
+          },
+          {
+            "type": "textField",
+            "bind": "form.add.comment",
+            "label": "备注（可选）",
+            "placeholder": "例如：本地开发",
+            "maxLength": 200
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "取消",
+                "variant": "text",
+                "onTap": {
+                  "action": "ui.set_form",
+                  "params": { "addOpen": false }
+                }
+              },
+              {
+                "type": "button",
+                "label": "添加",
+                "variant": "primary",
+                "onTap": {
+                  "action": "hosts.apply",
+                  "params": {
+                    "text": "{{form.text}}",
+                    "op": "add",
+                    "ip": "{{form.add.ip}}",
+                    "hostnames": "{{form.add.hostnames}}",
+                    "comment": "{{form.add.comment}}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "dialog",
+        "bind": "form.editOpen",
+        "title": "编辑映射",
+        "description": "修改后先写入当前文本，点「保存」才会写入系统文件。",
+        "closeLabel": "取消",
+        "children": [
+          {
+            "type": "textField",
+            "bind": "form.edit.ip",
+            "label": "IP 地址",
+            "maxLength": 64,
+            "required": true
+          },
+          {
+            "type": "textField",
+            "bind": "form.edit.hostnames",
+            "label": "主机名 / 域名",
+            "maxLength": 2048,
+            "required": true
+          },
+          {
+            "type": "textField",
+            "bind": "form.edit.comment",
+            "label": "备注（可选）",
+            "maxLength": 200
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "取消",
+                "variant": "text",
+                "onTap": {
+                  "action": "ui.set_form",
+                  "params": { "editOpen": false }
+                }
+              },
+              {
+                "type": "button",
+                "label": "保存修改",
+                "variant": "primary",
+                "onTap": {
+                  "action": "hosts.apply",
+                  "params": {
+                    "text": "{{form.text}}",
+                    "op": "update",
+                    "entry": {
+                      "lineIndex": "{{form.edit.lineIndex}}",
+                      "ip": "{{form.edit.originalIp}}",
+                      "hostnames": "{{form.edit.originalHostnames}}",
+                      "enabled": "{{form.edit.enabled}}"
+                    },
+                    "ip": "{{form.edit.ip}}",
+                    "hostnames": "{{form.edit.hostnames}}",
+                    "comment": "{{form.edit.comment}}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "提示：修改后如未生效，可在终端执行 ipconfig /flushdns 刷新 DNS 缓存。",
+        "tone": "secondary",
+        "size": "small"
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "root": {
+    "type": "column",
+    "gap": "sm",
+    "justify": "center",
+    "children": [
+      {
+        "type": "row",
+        "align": "center",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.panel.title" },
+            "size": "small",
+            "weight": "bold",
+            "tone": "secondary",
+            "flex": 1
+          },
+          {
+            "type": "button",
+            "label": "",
+            "icon": "settings",
+            "tooltip": "OpenCode 额度设置",
+            "variant": "text",
+            "compact": true,
+            "onTap": { "action": "dashboard.open_settings" }
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "align": "center",
+        "children": [
+          {
+            "type": "text",
+            "text": {
+              "bind": "state.metric.ratio",
+              "format": "percent"
+            },
+            "size": "title",
+            "weight": "bold",
+            "tone": { "bind": "state.metric.status" }
+          },
+          {
+            "type": "text",
+            "text": "已用",
+            "size": "small",
+            "tone": "secondary"
+          }
+        ],
+        "visibleIf": { "path": "state.metric", "exists": true }
+      },
+      {
+        "type": "progress",
+        "value": { "bind": "state.metric.ratio" },
+        "tone": { "bind": "state.metric.status" },
+        "thickness": 5,
+        "visibleIf": { "path": "state.metric", "exists": true }
+      },
+      {
+        "type": "text",
+        "text": "配置 API Key 后查看额度",
+        "size": "small",
+        "tone": "secondary",
+        "visibleIf": { "path": "state.metric", "exists": false }
+      }
+    ]
+  }
+}

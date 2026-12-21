@@ -1,0 +1,251 @@
+{
+  "schemaVersion": 1,
+  "title": "OpenCode 工具",
+  "onLoad": {
+    "action": "opencode_tool.load"
+  },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "section",
+        "title": "额度",
+        "description": "填入 OpenCode Go 订阅的 API Key 后，可在「数据大盘」里添加 5 小时、每周、每月与汇总额度面板。Key 会使用本机凭据保护后保存。",
+        "children": [
+          {
+            "type": "textField",
+            "bind": "form.apiKey",
+            "label": "Go API Key",
+            "placeholder": "在 opencode.ai/console 创建",
+            "maxLength": 512,
+            "secret": true
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "清除 Key",
+                "variant": "danger",
+                "confirm": {
+                  "title": "清除 API Key",
+                  "message": "清除后额度面板将停止刷新，确定继续吗？",
+                  "actionLabel": "清除"
+                },
+                "onTap": {
+                  "action": "opencode_quota.save",
+                  "params": {
+                    "apiKey": ""
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "保存并测试",
+                "variant": "primary",
+                "onTap": {
+                  "action": "opencode_quota.save",
+                  "params": {
+                    "apiKey": "{{form.apiKey}}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "清理 OpenCode",
+        "description": "默认仅清除配置、数据库、快照与缓存；开启「同时卸载软件」后会额外移除程序安装。扫描后可在下方查看命中项，删除与重装会再次确认。",
+        "children": [
+          {
+            "type": "text",
+            "text": {
+              "bind": "state.summary"
+            },
+            "size": "small",
+            "tone": "secondary"
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "wrap": true,
+            "children": [
+              {
+                "type": "button",
+                "label": "扫描",
+                "variant": "secondary",
+                "onTap": {
+                  "action": "app_traces.scan",
+                  "params": {
+                    "customPaths": "{{form.customPaths}}"
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "清理数据",
+                "variant": "danger",
+                "confirm": {
+                  "title": "确认清除 OpenCode 数据",
+                  "message": "将删除扫描到的配置、数据库、缓存等数据（程序安装仅在开启「同时卸载软件」后移除），删除后无法恢复。",
+                  "actionLabel": "清除数据"
+                },
+                "onTap": {
+                  "action": "app_traces.clean",
+                  "params": {
+                    "customPaths": "{{form.customPaths}}",
+                    "uninstall": "{{form.uninstall}}"
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "一键重装",
+                "variant": "danger",
+                "confirm": {
+                  "title": "确认一键重装 OpenCode",
+                  "message": "将结束 OpenCode 进程、删除数据与程序安装并执行下方重装命令，删除后无法恢复。",
+                  "actionLabel": "开始重装"
+                },
+                "onTap": {
+                  "action": "app_traces.reinstall",
+                  "params": {
+                    "customPaths": "{{form.customPaths}}",
+                    "reinstallCommand": "{{form.reinstallCommand}}"
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "结束进程",
+                "variant": "secondary",
+                "confirm": {
+                  "title": "结束 OpenCode 进程",
+                  "message": "将强制结束正在运行的 OpenCode 相关进程，未保存的会话或工作可能丢失。",
+                  "actionLabel": "结束进程"
+                },
+                "onTap": {
+                  "action": "app_traces.kill_processes"
+                }
+              }
+            ]
+          },
+          {
+            "type": "switch",
+            "bind": "form.uninstall",
+            "label": "同时卸载软件",
+            "description": "开启后「清理数据」会连同程序安装、命令行与快捷方式一起删除，并可使用「一键重装」。"
+          },
+          {
+            "type": "text",
+            "text": "扫描结果",
+            "size": "body",
+            "weight": "bold"
+          },
+          {
+            "type": "list",
+            "items": {
+              "bind": "state.locations"
+            },
+            "emptyText": "还没有扫描结果，点击「扫描」查看可清理的数据。",
+            "item": {
+              "type": "column",
+              "gap": "xs",
+              "children": [
+                {
+                  "type": "row",
+                  "gap": "sm",
+                  "justify": "spaceBetween",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": {
+                        "bind": "item.label"
+                      },
+                      "size": "body",
+                      "weight": "bold",
+                      "maxLines": 1
+                    },
+                    {
+                      "type": "text",
+                      "text": {
+                        "bind": "item.bytes",
+                        "format": "bytes"
+                      },
+                      "size": "small",
+                      "tone": "secondary"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": {
+                    "bind": "item.path"
+                  },
+                  "size": "small",
+                  "tone": "secondary",
+                  "maxLines": 2
+                },
+                {
+                  "type": "text",
+                  "text": {
+                    "bind": "item.note"
+                  },
+                  "size": "small",
+                  "tone": "secondary",
+                  "maxLines": 2
+                }
+              ]
+            }
+          },
+          {
+            "type": "text",
+            "text": "自定义数据目录与重装命令",
+            "size": "body",
+            "weight": "bold"
+          },
+          {
+            "type": "textField",
+            "bind": "form.customPaths",
+            "label": "自定义数据目录",
+            "placeholder": "每行一个绝对路径；扫描与清理会一并处理这些目录",
+            "maxLength": 2000,
+            "multiline": true
+          },
+          {
+            "type": "textField",
+            "bind": "form.reinstallCommand",
+            "label": "重装命令（每行一条）",
+            "placeholder": "npm i -g opencode-ai@latest",
+            "maxLength": 2000,
+            "multiline": true
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "保存设置",
+                "variant": "secondary",
+                "onTap": {
+                  "action": "app_traces.save_settings",
+                  "params": {
+                    "customPaths": "{{form.customPaths}}",
+                    "reinstallCommand": "{{form.reinstallCommand}}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

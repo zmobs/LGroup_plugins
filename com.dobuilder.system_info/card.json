@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "root": {
+    "type": "column",
+    "gap": "xs",
+    "justify": "center",
+    "children": [
+      {
+        "type": "row",
+        "align": "center",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.panel.title" },
+            "size": "small",
+            "weight": "bold",
+            "tone": "secondary",
+            "flex": 1
+          },
+          {
+            "type": "button",
+            "label": "",
+            "icon": "settings",
+            "tooltip": "系统信息设置",
+            "variant": "text",
+            "compact": true,
+            "onTap": { "action": "dashboard.open_settings" }
+          }
+        ],
+        "visibleIf": { "path": "env.compact", "equals": false }
+      },
+      {
+        "type": "text",
+        "text": "正在采集系统信息…",
+        "size": "small",
+        "tone": "secondary",
+        "align": "center",
+        "visibleIf": { "path": "state.metrics.system_info.cpu", "exists": false }
+      },
+      {
+        "type": "column",
+        "gap": "xs",
+        "children": [
+          {
+            "type": "row",
+            "justify": "spaceBetween",
+            "children": [
+              {
+                "type": "text",
+                "text": "CPU",
+                "size": "small",
+                "tone": "secondary"
+              },
+              {
+                "type": "text",
+                "text": {
+                  "bind": "state.metrics.system_info.cpu.ratio",
+                  "format": "percent"
+                },
+                "size": "small",
+                "weight": "bold",
+                "tone": { "bind": "state.metrics.system_info.cpu.status" }
+              }
+            ]
+          },
+          {
+            "type": "progress",
+            "value": { "bind": "state.metrics.system_info.cpu.ratio" },
+            "tone": { "bind": "state.metrics.system_info.cpu.status" },
+            "thickness": 4
+          }
+        ],
+        "visibleIf": { "path": "state.metrics.system_info.cpu", "exists": true }
+      },
+      {
+        "type": "column",
+        "gap": "xs",
+        "children": [
+          {
+            "type": "row",
+            "justify": "spaceBetween",
+            "children": [
+              {
+                "type": "text",
+                "text": "GPU",
+                "size": "small",
+                "tone": "secondary"
+              },
+              {
+                "type": "text",
+                "text": {
+                  "bind": "state.metrics.system_info.gpu.ratio",
+                  "format": "percent"
+                },
+                "size": "small",
+                "weight": "bold",
+                "tone": { "bind": "state.metrics.system_info.gpu.status" }
+              }
+            ]
+          },
+          {
+            "type": "progress",
+            "value": { "bind": "state.metrics.system_info.gpu.ratio" },
+            "tone": { "bind": "state.metrics.system_info.gpu.status" },
+            "thickness": 4
+          }
+        ],
+        "visibleIf": { "path": "state.metrics.system_info.gpu", "exists": true }
+      },
+      {
+        "type": "column",
+        "gap": "xs",
+        "children": [
+          {
+            "type": "row",
+            "justify": "spaceBetween",
+            "children": [
+              {
+                "type": "text",
+                "text": "内存",
+                "size": "small",
+                "tone": "secondary"
+              },
+              {
+                "type": "text",
+                "text": {
+                  "bind": "state.metrics.system_info.memory.ratio",
+                  "format": "percent"
+                },
+                "size": "small",
+                "weight": "bold",
+                "tone": { "bind": "state.metrics.system_info.memory.status" }
+              }
+            ]
+          },
+          {
+            "type": "progress",
+            "value": { "bind": "state.metrics.system_info.memory.ratio" },
+            "tone": { "bind": "state.metrics.system_info.memory.status" },
+            "thickness": 4
+          }
+        ],
+        "visibleIf": { "path": "state.metrics.system_info.memory", "exists": true }
+      }
+    ]
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "title": "启动项管理",
+  "onLoad": { "action": "startup.load" },
+  "root": {
+    "type": "column",
+    "gap": "md",
+    "children": [
+      {
+        "type": "section",
+        "title": "登录启动项",
+        "description": "读取注册表 Run 与启动文件夹；修改「所有用户」范围的启动项会弹出管理员授权窗口。",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "keyValue",
+            "items": [
+              { "label": "启动项总数", "value": { "bind": "state.count" } },
+              { "label": "已启用", "value": { "bind": "state.enabledCount" } }
+            ]
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "spaceBetween",
+            "children": [
+              {
+                "type": "button",
+                "label": "刷新",
+                "variant": "secondary",
+                "onTap": { "action": "startup.load" }
+              },
+              {
+                "type": "button",
+                "label": "导出文本",
+                "variant": "secondary",
+                "onTap": { "action": "startup.export" }
+              },
+              {
+                "type": "button",
+                "label": "新增启动项",
+                "variant": "primary",
+                "onTap": {
+                  "action": "ui.set_form",
+                  "params": { "addOpen": true }
+                }
+              }
+            ]
+          },
+          {
+            "type": "dataGrid",
+            "rows": { "bind": "state.items" },
+            "columns": [
+              { "key": "name", "label": "名称" },
+              { "key": "displayCommand", "label": "启动命令" },
+              { "key": "sourceLabel", "label": "来源" },
+              { "key": "enabledLabel", "label": "状态" }
+            ],
+            "rowActions": [
+              {
+                "label": "复制命令",
+                "variant": "text",
+                "onTap": {
+                  "action": "startup.copy_command",
+                  "params": {
+                    "item": {
+                      "name": "{{item.name}}",
+                      "command": "{{item.command}}",
+                      "kind": "{{item.kind}}",
+                      "scope": "{{item.scope}}",
+                      "location": "{{item.location}}",
+                      "approvedLocation": "{{item.approvedLocation}}",
+                      "filePath": "{{item.filePath}}"
+                    }
+                  }
+                }
+              },
+              {
+                "label": "启用",
+                "variant": "text",
+                "onTap": {
+                  "action": "startup.set_enabled",
+                  "params": {
+                    "item": {
+                      "name": "{{item.name}}",
+                      "command": "{{item.command}}",
+                      "kind": "{{item.kind}}",
+                      "scope": "{{item.scope}}",
+                      "location": "{{item.location}}",
+                      "approvedLocation": "{{item.approvedLocation}}",
+                      "filePath": "{{item.filePath}}"
+                    },
+                    "enabled": true
+                  }
+                },
+                "disabledIf": {
+                  "path": "item.enabled",
+                  "equals": true
+                }
+              },
+              {
+                "label": "停用",
+                "variant": "text",
+                "onTap": {
+                  "action": "startup.set_enabled",
+                  "params": {
+                    "item": {
+                      "name": "{{item.name}}",
+                      "command": "{{item.command}}",
+                      "kind": "{{item.kind}}",
+                      "scope": "{{item.scope}}",
+                      "location": "{{item.location}}",
+                      "approvedLocation": "{{item.approvedLocation}}",
+                      "filePath": "{{item.filePath}}"
+                    },
+                    "enabled": false
+                  }
+                },
+                "disabledIf": {
+                  "path": "item.enabled",
+                  "equals": false
+                }
+              },
+              {
+                "label": "删除",
+                "variant": "danger",
+                "onTap": {
+                  "action": "startup.delete",
+                  "params": {
+                    "item": {
+                      "name": "{{item.name}}",
+                      "command": "{{item.command}}",
+                      "kind": "{{item.kind}}",
+                      "scope": "{{item.scope}}",
+                      "location": "{{item.location}}",
+                      "approvedLocation": "{{item.approvedLocation}}",
+                      "filePath": "{{item.filePath}}"
+                    }
+                  }
+                },
+                "confirm": {
+                  "title": "删除启动项",
+                  "message": "将删除该启动项，不会删除原程序；「所有用户」范围的启动项会弹出管理员授权窗口。",
+                  "actionLabel": "删除"
+                }
+              }
+            ],
+            "emptyText": "没有读取到启动项"
+          }
+        ]
+      },
+      {
+        "type": "dialog",
+        "bind": "form.addOpen",
+        "title": "新增启动项",
+        "description": "新增登录时自动启动的程序。",
+        "closeLabel": "取消",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "textField",
+            "bind": "form.addName",
+            "label": "名称",
+            "placeholder": "例如 DoBuilder"
+          },
+          {
+            "type": "textField",
+            "bind": "form.addCommand",
+            "label": "启动命令",
+            "placeholder": "例如 \"C:\\App\\app.exe\" --startup"
+          },
+          {
+            "type": "select",
+            "bind": "form.addScope",
+            "label": "范围",
+            "options": [
+              { "label": "当前用户", "value": "currentUser" },
+              { "label": "所有用户", "value": "allUsers" }
+            ]
+          },
+          {
+            "type": "button",
+            "label": "保存并新增",
+            "variant": "primary",
+            "onTap": {
+              "action": "startup.add",
+              "params": {
+                "name": "{{form.addName}}",
+                "command": "{{form.addCommand}}",
+                "scope": "{{form.addScope}}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

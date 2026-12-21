@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "title": "DeepSeek 时段",
+  "onLoad": { "action": "load" },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "空闲与高峰各用一种强调色，卡片标题、倒计时与图标都会跟着变色。填 6 位十六进制（如 059669）。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "section",
+        "title": "配色",
+        "children": [
+          {
+            "type": "row",
+            "gap": "md",
+            "children": [
+              {
+                "type": "textField",
+                "bind": "form.offPeakColor",
+                "label": "空闲时段颜色（RRGGBB）",
+                "placeholder": "059669",
+                "maxLength": 7
+              },
+              {
+                "type": "textField",
+                "bind": "form.peakColor",
+                "label": "高峰时段颜色（RRGGBB）",
+                "placeholder": "D97706",
+                "maxLength": 7
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "预览",
+        "children": [
+          {
+            "type": "row",
+            "gap": "md",
+            "children": [
+              {
+                "type": "status",
+                "text": "空闲时段",
+                "icon": "success",
+                "color": { "bind": "form.offPeakColor" }
+              },
+              {
+                "type": "status",
+                "text": "高峰时段",
+                "icon": "warning",
+                "color": { "bind": "form.peakColor" }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "法定节假日",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.holidaySummary" },
+            "size": "small",
+            "tone": "secondary"
+          },
+          {
+            "type": "row",
+            "justify": "spaceBetween",
+            "children": [
+              {
+                "type": "text",
+                "text": { "bind": "state.holidayHint" },
+                "size": "small",
+                "tone": "secondary"
+              },
+              {
+                "type": "button",
+                "label": "更新节假日数据",
+                "variant": "secondary",
+                "onTap": { "action": "holidays.update" }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "justify": "end",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "button",
+            "label": "取消",
+            "variant": "text",
+            "onTap": { "action": "ui.close" }
+          },
+          {
+            "type": "button",
+            "label": "保存",
+            "variant": "primary",
+            "onTap": {
+              "action": "save",
+              "params": {
+                "offPeakColor": "{{form.offPeakColor}}",
+                "peakColor": "{{form.peakColor}}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

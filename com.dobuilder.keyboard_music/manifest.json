@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.keyboard_music",
+  "name": "音乐键盘",
+  "version": "2.0.0",
+  "description": "开启后全局接管键盘，把每一次按键变成音符，并实时高亮虚拟键盘；支持音色、音量与曲目播放。离开插件页、最小化到托盘或退出软件后立即把键盘还给系统。",
+  "minAppVersion": "1.1.1",
+  "uiKind": "script",
+  "compatibility": {
+    "roles": ["primary"],
+    "platforms": ["windows"]
+  },
+  "runtime": {
+    "entry": "main.js"
+  },
+  "permissions": ["input.keyboard", "audio.output"],
+  "uses": [
+    "input.keyboard.start",
+    "input.keyboard.stop",
+    "input.keyboard.diagnostics",
+    "audio.synth.set_instrument",
+    "audio.synth.set_volume",
+    "audio.sequence.play",
+    "audio.sequence.stop",
+    "audio.sequence.status",
+    "ui.close",
+    "ui.set_form"
+  ],
+  "actions": [
+    "start_capture",
+    "stop_capture",
+    "diagnostics",
+    "apply_style",
+    "apply_volume",
+    "play_song",
+    "stop_song"
+  ]
+}

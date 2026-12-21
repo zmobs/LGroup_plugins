@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.web_bookmarks",
+  "name": "网址收藏",
+  "version": "1.0.0",
+  "description": "保存常用网页地址，从首页快捷入口弹出列表一键用系统浏览器打开，支持搜索、编辑与删除。站点图标会自动抓取并缓存在本地数据目录，抓不到时显示首字母。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "compatibility": {
+    "roles": [],
+    "platforms": []
+  },
+  "ui": "ui.json",
+  "uses": [
+    "web_bookmarks.load",
+    "web_bookmarks.save",
+    "web_bookmarks.delete",
+    "web_bookmarks.open",
+    "web_bookmarks.select",
+    "web_bookmarks.reset",
+    "ui.close"
+  ]
+}

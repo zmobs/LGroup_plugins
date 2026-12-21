@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.network",
+  "name": "本机 IP",
+  "version": "1.0.0",
+  "description": "优先查看公网出口 IP，并自动记录变化历史；局域网地址可展开查看。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "compatibility": {
+    "roles": [],
+    "platforms": []
+  },
+  "ui": "ui.json",
+  "permissions": ["network"],
+  "uses": ["network.load", "network.clear_history", "ui.close"]
+}

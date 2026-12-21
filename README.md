@@ -1,0 +1,55 @@
+# lg-plugin
+
+官方插件源码 monorepo，是插件源码的唯一来源。应用仓库 `LGroup/` 只保留运行时、
+宿主能力与发布脚本。
+
+## 布局
+
+```
+lg-plugin/
+  com.dobuilder.cleaner/        # 一个插件一个目录，目录名 = manifest.id
+  com.dobuilder.deepseek_peak/
+  com.dobuilder.hosts/
+  com.dobuilder.keyboard_music/
+  com.dobuilder.motto/
+  com.dobuilder.network/
+  com.dobuilder.opencode/
+  com.dobuilder.qr_code/
+  com.dobuilder.sqlite_editor/
+  com.dobuilder.startup/
+  com.dobuilder.system_info/
+  com.dobuilder.web_bookmarks/
+```
+
+- 不再维护 `index.json`；发布脚本按目录枚举，`pluginctl pack` 只收集 manifest
+  引用到的运行时文件。
+- 新增插件：直接在根目录建 `<manifest.id>/`；`LGroup/desktop/plugin-template` 可复制。
+
+## 发布
+
+声明式 / QuickJS 插件默认本地直传，不需要 GitHub：
+
+```bash
+pluginctl validate ./com.dobuilder.motto
+pluginctl ship ./com.dobuilder.motto --version 1.0.2
+```
+
+LGroup 里的批量脚本（`desktop/scripts/publish_official_plugins.ps1`）默认读取
+`LGroup` 同级的本仓库；也可以用 `-PluginRoot` 指定路径。
+
+GitHub Release 路径下，一个仓库放多个插件时 tag 必须带插件 id：
+
+```bash
+pluginctl release ./com.dobuilder.motto --version 1.0.2
+# tag: com.dobuilder.motto-v1.0.2
+```
+
+市场台账里的 `repo` 字段按插件登记；已登记的插件不会被 `register` 覆盖，换仓库后
+继续用 `ship` 直传，或手工更新服务端 `market_plugins.repo`。
+
+## 与 LGroup 的关系
+
+- `LGroup/desktop/test` 里的插件用例默认读取 `../lg-plugin`；未检出时相关用例跳过。
+- CI 需要把本仓库检出到工作区根目录的 `lg-plugin/`（见 LGroup 的
+  `.github/workflows/ci.yaml`）。
+- 宿主侧仍保留各插件对应的 Dart 动作与卡片；插件包只负责声明式/脚本 UI。

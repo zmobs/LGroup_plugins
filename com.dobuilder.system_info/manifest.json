@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.system_info",
+  "name": "系统信息",
+  "version": "1.0.1",
+  "description": "在「数据大盘」里展示本机 CPU、GPU 与内存占用，默认每 5 秒刷新一次，可自行调整间隔。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "compatibility": {
+    "roles": ["primary"],
+    "platforms": []
+  },
+  "ui": "ui.json",
+  "uses": ["system_info.load", "system_info.save", "ui.close"],
+  "dashboard": {
+    "panels": [
+      {
+        "id": "system_info",
+        "title": "系统信息",
+        "description": "CPU、GPU 与内存占用，按设置的间隔自动刷新；可在数据大盘面板管理或卡片设置里改间隔。",
+        "icon": "memory",
+        "priority": 10,
+        "display": "status",
+        "card": "card.json",
+        "metrics": [
+          "system_info.cpu",
+          "system_info.gpu",
+          "system_info.memory"
+        ],
+        "dataSource": "system_info",
+        "settings": "ui.json"
+      }
+    ]
+  }
+}

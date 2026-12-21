@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "appId": "opencode",
+  "name": "OpenCode",
+  "processNames": ["opencode", "opencode.exe"],
+  "reinstallCommand": "npm i -g opencode-ai@latest",
+  "reinstallHint": "默认使用 npm 重新安装 OpenCode CLI（opencode-ai）。如果需要安装桌面版或使用其它安装方式，请改成对应的命令。支持多行命令，每行会依次执行；以 # 开头的行会被忽略。",
+  "docsUrl": "https://opencode.ai/docs/",
+  "targets": [
+    {
+      "path": "$HOME/.config/opencode",
+      "label": "配置与插件",
+      "group": "配置与数据",
+      "level": "data",
+      "note": "opencode.jsonc、插件依赖、服务配置"
+    },
+    {
+      "path": "$HOME/.opencode",
+      "label": "旧版数据目录",
+      "group": "配置与数据",
+      "level": "data"
+    },
+    {
+      "path": "$HOME/.opencode.json",
+      "label": "旧版配置文件",
+      "group": "配置与数据",
+      "level": "data"
+    },
+    {
+      "path": "$HOME/.local/share/opencode",
+      "label": "数据库与快照",
+      "group": "配置与数据",
+      "level": "data",
+      "note": "会话数据库、日志、仓库快照与工具输出"
+    },
+    {
+      "path": "$HOME/.local/state/opencode",
+      "label": "状态数据目录",
+      "group": "配置与数据",
+      "level": "data"
+    },
+    {
+      "path": "$HOME/.cache/opencode",
+      "label": "缓存与模型清单",
+      "group": "配置与数据",
+      "level": "data"
+    },
+    {
+      "path": "$APPDATA/ai.opencode.desktop",
+      "label": "桌面版数据",
+      "group": "配置与数据",
+      "level": "data",
+      "note": "桌面版缓存、本地存储与日志"
+    },
+    {
+      "path": "$LOCALAPPDATA/Programs/@opencodedesktop",
+      "label": "桌面版程序目录",
+      "group": "程序安装",
+      "level": "program",
+      "note": "删除后需要重新安装 OpenCode 桌面版"
+    },
+    {
+      "path": "$LOCALAPPDATA/@opencodedesktop-updater",
+      "label": "桌面版更新缓存",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$LOCALAPPDATA/opencode",
+      "label": "本地数据目录",
+      "group": "配置与数据",
+      "level": "data"
+    },
+    {
+      "path": "$TEMP/opencode",
+      "label": "临时文件",
+      "group": "临时文件",
+      "level": "data"
+    },
+    {
+      "path": "$NPM_ROOT/opencode-ai",
+      "label": "npm 全局包",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$NPM_ROOT/@opencode/cli",
+      "label": "npm 全局包",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$NPM_ROOT",
+      "childrenPrefix": ".opencode-ai-",
+      "label": "npm 临时安装目录",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$NPM_BIN/opencode",
+      "label": "npm 命令",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$NPM_BIN/opencode.cmd",
+      "label": "npm 命令",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$NPM_BIN/opencode.ps1",
+      "label": "npm 命令",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$LOCAL_BIN/opencode",
+      "label": "命令行程序",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$LOCAL_BIN/opencode.exe",
+      "label": "命令行程序",
+      "group": "程序安装",
+      "level": "program"
+    },
+    {
+      "path": "$START_MENU/OpenCode.lnk",
+      "label": "开始菜单快捷方式",
+      "group": "快捷方式",
+      "level": "program"
+    },
+    {
+      "path": "$DESKTOP/OpenCode.lnk",
+      "label": "桌面快捷方式",
+      "group": "快捷方式",
+      "level": "program"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "title": "系统信息",
+  "onLoad": {
+    "action": "system_info.load"
+  },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "采集本机 CPU、GPU 与内存占用；间隔越短越实时，也越占用后台资源。范围 1~60 秒。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "numberField",
+        "bind": "form.intervalSeconds",
+        "label": "刷新间隔",
+        "min": 1,
+        "max": 60,
+        "step": 1,
+        "suffix": "秒"
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "justify": "end",
+        "children": [
+          {
+            "type": "button",
+            "label": "保存",
+            "variant": "primary",
+            "onTap": {
+              "action": "system_info.save",
+              "params": {
+                "intervalSeconds": "{{form.intervalSeconds}}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

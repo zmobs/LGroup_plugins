@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.cleaner",
+  "name": "C 盘清理",
+  "version": "1.1.0",
+  "description": "扫描临时文件、系统更新缓存、回收站与缩略图缓存，快速释放磁盘空间。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "permissions": ["files", "process"],
+  "compatibility": {
+    "roles": [],
+    "platforms": ["windows"]
+  },
+  "ui": "ui.json",
+  "uses": ["cleaner.scan", "cleaner.clean", "ui.set_form", "ui.close"]
+}

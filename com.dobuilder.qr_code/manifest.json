@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.qr_code",
+  "name": "二维码生成",
+  "version": "1.0.0",
+  "description": "输入最多 256 个字符，在本机生成二维码图片，可保存为 PNG，全程不联网。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "compatibility": {
+    "roles": [],
+    "platforms": []
+  },
+  "ui": "ui.json",
+  "permissions": ["files"],
+  "uses": ["qr.generate", "qr.save", "ui.close"],
+  "runtime": {
+    "entry": "main.js"
+  },
+  "actions": ["generate", "save"]
+}
