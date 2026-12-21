@@ -44,6 +44,11 @@ pluginctl release ./com.dobuilder.motto --version 1.0.2
 # tag: com.dobuilder.motto-v1.0.2
 ```
 
+`.github/workflows/release.yml` 监听 `*-v*`：从 tag 截出插件目录，用
+`scripts/package.py` 生成 3 个平台的同名 zip + `.sha256`，连同 `manifest.json`
+与 `ui.json` 发到 Release（脚本 UI 没有 `ui.json` 时补 `{}`）。管理台
+「插件 → 发布」的「远程构建并发布」就是走这条链路。
+
 市场台账里的 `repo` 字段按插件登记；已登记的插件不会被 `register` 覆盖，换仓库后
 继续用 `ship` 直传，或手工更新服务端 `market_plugins.repo`。
 

@@ -1,0 +1,77 @@
+name: release-plugin
+
+# 官方插件 monorepo：tag 形如 <插件id>-v<版本>，只打包对应子目录。
+on:
+  push:
+    tags: ['*-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [windows-x64, macos-x64, macos-arm64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Resolve plugin
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          id="${GITHUB_REF_NAME%-v*}"
+          [[ -f "$id/manifest.json" ]] || { echo "找不到插件目录：$id"; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/package.py \
+            --plugin-dir "${{ steps.meta.outputs.id }}" \
+            --target "${{ matrix.target }}" \
+            --output release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-${{ matrix.target }}
+          path: release/*
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plugin-*
+          merge-multiple: true
+          path: release
+
+      - name: Collect manifest / ui
+        shell: bash
+        run: |
+          set -euo pipefail
+          id="${GITHUB_REF_NAME%-v*}"
+          cp "$id/manifest.json" release/
+          if [[ -f "$id/ui.json" ]]; then
+            cp "$id/ui.json" release/
+          else
+            # 脚本 UI 没有 ui.json；市场 sync 仍要求该资产存在。
+            echo '{}' > release/ui.json
+          fi
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          generate_release_notes: false
