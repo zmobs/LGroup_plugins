@@ -59,3 +59,9 @@ pluginctl release ./com.dobuilder.motto --version 1.0.2
 - CI 需要把本仓库检出到工作区根目录的 `lg-plugin/`（见 LGroup 的
   `.github/workflows/ci.yaml`）。
 - 宿主侧仍保留各插件对应的 Dart 动作与卡片；插件包只负责声明式/脚本 UI。
+
+## 许可证
+
+- 代码：[Apache License 2.0](LICENSE)，版权声明见 [NOTICE](NOTICE)。
+- 商标：Apache-2.0 不授予商标权，`LGroup` / `DoBuilder` 名称与图标的使用规则见 [TRADEMARK.md](TRADEMARK.md)。
+- 命名空间：`com.dobuilder.*` 为官方插件 ID 命名空间，第三方插件请用自有命名空间。
