@@ -1,3 +1,7 @@
 dist/
 .DS_Store
 Thumbs.db
+build/
+native/win-x64/
+**/native/win-x64/
+
