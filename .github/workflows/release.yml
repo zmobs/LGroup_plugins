@@ -45,6 +45,7 @@ jobs:
           if (Test-Path "$id/native/CMakeLists.txt") {
             pwsh -NoProfile -File scripts/build_native_windows.ps1 `
               -Configuration Release `
+              -PluginDir "$id" `
               -OutDir "$id/native/win-x64"
           }
 

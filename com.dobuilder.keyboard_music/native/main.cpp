@@ -597,7 +597,6 @@ class Sidecar {
   std::atomic<std::uint64_t> hook_events_{0};
   std::atomic<DWORD> last_hook_tick_{0};
   std::atomic<std::uint64_t> injected_events_{0};
-  std::atomic<Sidecar*> instance_{nullptr};
   std::mutex pressed_mutex_;
   bool pressed_[256] = {};
   bool ctrl_down_ = false;
@@ -664,7 +663,7 @@ int main(int argc, char** argv) {
     const DWORD parent_pid = static_cast<DWORD>(std::strtoul(parent_raw.c_str(), nullptr, 10));
     HANDLE parent = ::OpenProcess(SYNCHRONIZE, FALSE, parent_pid);
     if (parent != nullptr) {
-      std::thread([parent, g_window]() {
+      std::thread([parent]() {
         ::WaitForSingleObject(parent, INFINITE);
         ::CloseHandle(parent);
         ::PostMessageW(g_window, WM_CLOSE, 0, 0);
@@ -672,7 +671,7 @@ int main(int argc, char** argv) {
     }
   }
 
-  std::thread([g_window]() {
+  std::thread([]() {
     std::string line;
     char buffer[4096];
     while (std::fgets(buffer, sizeof(buffer), stdin) != nullptr) {
