@@ -116,6 +116,11 @@ def main() -> None:
                 continue
             if relative.as_posix() == "manifest.json":
                 continue
+            # 原生源码/构建文件不进发布包，只保留实际可执行产物。
+            if path.suffix.lower() in {".cpp", ".cc", ".cxx", ".h", ".hpp", ".pdb"}:
+                continue
+            if path.name == "CMakeLists.txt":
+                continue
             if path.is_file():
                 archive.write(path, relative.as_posix())
         # 发布清单必须带注入后的 native sha，覆盖包内原始 manifest。
