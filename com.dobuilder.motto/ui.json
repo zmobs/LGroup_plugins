@@ -15,6 +15,7 @@
       {
         "type": "section",
         "title": "内容",
+        "gap": "sm",
         "children": [
           {
             "type": "repeater",
@@ -35,8 +36,9 @@
         ]
       },
       {
-        "type": "row",
-        "gap": "md",
+        "type": "section",
+        "title": "滚动",
+        "gap": "sm",
         "children": [
           {
             "type": "numberField",
@@ -45,33 +47,48 @@
             "min": 1,
             "max": 3600,
             "suffix": "秒"
-          },
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "外观",
+        "gap": "md",
+        "children": [
           {
-            "type": "select",
-            "bind": "form.fontFamily",
-            "label": "字体",
-            "options": [
-              { "value": "", "label": "跟随应用默认" },
-              { "value": "Microsoft YaHei UI", "label": "微软雅黑 UI" },
-              { "value": "SimSun", "label": "宋体" },
-              { "value": "SimHei", "label": "黑体" },
-              { "value": "KaiTi", "label": "楷体" },
-              { "value": "Consolas", "label": "等宽 Consolas" }
-            ]
-          },
-          {
-            "type": "select",
-            "bind": "form.fontSize",
-            "label": "字号",
-            "options": [
-              { "value": 12, "label": "12 px" },
-              { "value": 14, "label": "14 px" },
-              { "value": 16, "label": "16 px" },
-              { "value": 18, "label": "18 px" },
-              { "value": 20, "label": "20 px" },
-              { "value": 24, "label": "24 px" },
-              { "value": 28, "label": "28 px" },
-              { "value": 32, "label": "32 px" }
+            "type": "row",
+            "gap": "md",
+            "children": [
+              {
+                "type": "select",
+                "bind": "form.fontFamily",
+                "label": "字体",
+                "flex": 1,
+                "options": [
+                  { "value": "", "label": "跟随应用默认" },
+                  { "value": "Microsoft YaHei UI", "label": "微软雅黑 UI" },
+                  { "value": "SimSun", "label": "宋体" },
+                  { "value": "SimHei", "label": "黑体" },
+                  { "value": "KaiTi", "label": "楷体" },
+                  { "value": "Consolas", "label": "等宽 Consolas" }
+                ]
+              },
+              {
+                "type": "select",
+                "bind": "form.fontSize",
+                "label": "字号",
+                "flex": 1,
+                "options": [
+                  { "value": 12, "label": "12 px" },
+                  { "value": 14, "label": "14 px" },
+                  { "value": 16, "label": "16 px" },
+                  { "value": 18, "label": "18 px" },
+                  { "value": 20, "label": "20 px" },
+                  { "value": 24, "label": "24 px" },
+                  { "value": 28, "label": "28 px" },
+                  { "value": 32, "label": "32 px" }
+                ]
+              }
             ]
           }
         ]

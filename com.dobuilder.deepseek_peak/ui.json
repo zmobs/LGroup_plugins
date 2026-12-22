@@ -3,7 +3,7 @@
   "title": "DeepSeek 时段",
   "onLoad": {
     "action": "load",
-    "params": { "brightness": "{{env.brightness}}" }
+    "params": { "brightness": "{{env.brightness}}", "surface": "{{env.surface}}" }
   },
   "root": {
     "type": "column",
@@ -91,7 +91,10 @@
                 "variant": "secondary",
                 "onTap": {
                   "action": "holidays.update",
-                  "params": { "brightness": "{{env.brightness}}" }
+                  "params": {
+                    "brightness": "{{env.brightness}}",
+                    "surface": "{{env.surface}}"
+                  }
                 }
               }
             ]
@@ -118,7 +121,8 @@
               "params": {
                 "offPeakColor": "{{form.offPeakColor}}",
                 "peakColor": "{{form.peakColor}}",
-                "brightness": "{{env.brightness}}"
+                "brightness": "{{env.brightness}}",
+                "surface": "{{env.surface}}"
               }
             }
           }

@@ -68,11 +68,6 @@ function mixHex(hex, target, amount) {
     .join('');
 }
 
-/** 把强调色按比例混向白色，得到浅色模式下的柔和卡片底色。 */
-function tintHex(hex, amount) {
-  return mixHex(hex, 'FFFFFF', amount);
-}
-
 function relativeLuminance(hex) {
   const linear = [0, 2, 4].map(function (offset) {
     const channel = parseInt(hex.substring(offset, offset + 2), 16) / 255;
@@ -304,8 +299,16 @@ async function readHolidays() {
   return mergeHolidays(await plugin.storage.get(STORAGE_HOLIDAYS));
 }
 
+/** 宿主表面色：优先用宿主给的真实 surface，缺失时回落到 Material 3 默认值。 */
+function readSurface(params, dark) {
+  const raw =
+    params && typeof params.surface === 'string' ? params.surface : null;
+  const normalized = raw ? normalizeHex(raw) : null;
+  return normalized || (dark ? '101418' : 'F7F9FF');
+}
+
 /** 卡片状态：时段、配色、下一次切换时间戳与展示文案。 */
-function buildState(ms, ranges, colors, brightness) {
+function buildState(ms, ranges, colors, brightness, surface) {
   const peak = isPeak(ms, ranges);
   const switchAt = nextSwitchAt(ms, ranges);
   const previousAt = previousSwitchAt(ms, ranges);
@@ -313,10 +316,13 @@ function buildState(ms, ranges, colors, brightness) {
   const elapsed = Math.min(Math.max(ms - previousAt, 0), span);
   const accent = peak ? colors.peakColor : colors.offPeakColor;
   const dark = brightness === 'dark';
-  // 明暗主题下分别从深色底 / 白色派生底色，再按 WCAG 对比度校准前景色。
-  const background = dark
-    ? mixHex(accent, '16181D', 0.78)
-    : tintHex(accent, 0.88);
+  // 卡片底色 = 宿主真实表面 + 少量强调色。
+  //
+  // 以前这里假定底色是纯白（浅色）/ #16181D（深色），再把强调色混到 88%
+  // 纯白，得到一块接近纯白的淡色——和宿主真正的表面不是同一个色系，
+  // 卡片在浅色主题里显得又白又突兀。现在直接用宿主给的表面色做底。
+  const base = normalizeHex(surface) || (dark ? '101418' : 'F7F9FF');
+  const background = mixHex(base, accent, dark ? 0.22 : 0.1);
   const readable = readableAccent(accent, background, dark);
   return {
     isPeak: peak,
@@ -333,8 +339,8 @@ function buildState(ms, ranges, colors, brightness) {
   };
 }
 
-async function buildSettingsState(colors, ranges, extra, brightness) {
-  const state = buildState(Date.now(), ranges, colors, brightness);
+async function buildSettingsState(colors, ranges, extra, brightness, surface) {
+  const state = buildState(Date.now(), ranges, colors, brightness, surface);
   state.holidaySummary = holidaySummary(ranges);
   state.holidayHint = holidayHint(extra || {});
   return state;
@@ -451,18 +457,32 @@ globalThis.pluginActions = {
     const now =
       params && typeof params.at === 'number' ? params.at : Date.now();
     const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
+    const surface = readSurface(params, brightness === 'dark');
     return {
-      state: buildState(now, await readHolidays(), await readColors(), brightness)
+      state: buildState(
+        now,
+        await readHolidays(),
+        await readColors(),
+        brightness,
+        surface
+      )
     };
   },
 
   /** 设置页打开：回填配色与节假日状态。 */
   async load(params) {
     const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
+    const surface = readSurface(params, brightness === 'dark');
     const colors = await readColors();
     const ranges = await readHolidays();
     return {
-      state: await buildSettingsState(colors, ranges, undefined, brightness),
+      state: await buildSettingsState(
+        colors,
+        ranges,
+        undefined,
+        brightness,
+        surface
+      ),
       form: { offPeakColor: colors.offPeakColor, peakColor: colors.peakColor }
     };
   },
@@ -479,11 +499,12 @@ globalThis.pluginActions = {
       };
     }
     const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
+    const surface = readSurface(params, brightness === 'dark');
     const colors = { offPeakColor: offPeak, peakColor: peak };
     await plugin.storage.set(STORAGE_COLORS, colors);
     const ranges = await readHolidays();
     return {
-      state: buildState(Date.now(), ranges, colors, brightness),
+      state: buildState(Date.now(), ranges, colors, brightness, surface),
       form: { offPeakColor: offPeak, peakColor: peak },
       toast: '配色已保存'
     };
@@ -492,6 +513,7 @@ globalThis.pluginActions = {
   /** 在线补齐当年与次年的放假安排；拿不到就继续用内置数据。 */
   async 'holidays.update'(params) {
     const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
+    const surface = readSurface(params, brightness === 'dark');
     const result = await updateHolidays();
     const ranges = await readHolidays();
     const colors = await readColors();
@@ -508,7 +530,13 @@ globalThis.pluginActions = {
         : Object.keys(result.saved).length > 0
           ? '节假日数据已更新'
           : '节假日数据已经是最新的',
-      state: await buildSettingsState(colors, ranges, extra, brightness)
+      state: await buildSettingsState(
+        colors,
+        ranges,
+        extra,
+        brightness,
+        surface
+      )
     };
   }
 };
