@@ -4,6 +4,9 @@
     "type": "column",
     "gap": "sm",
     "justify": "center",
+    "align": "stretch",
+    "padding": "sm",
+    "background": { "bind": "state.background" },
     "children": [
       {
         "type": "status",
@@ -13,16 +16,27 @@
         "color": { "bind": "state.accent" }
       },
       {
+        "type": "progress",
+        "value": { "bind": "state.progress" },
+        "tone": { "bind": "state.tone" },
+        "color": { "bind": "state.accent" },
+        "thickness": 5
+      },
+      {
         "type": "text",
-        "text": { "bind": "state.detail" },
-        "size": "small",
-        "tone": "secondary",
-        "maxLines": 2,
-        "visibleIf": { "path": "env.compact", "equals": false }
+        "text": { "bind": "state.switchAt", "format": "countdown" },
+        "size": "title",
+        "weight": "bold",
+        "align": "center",
+        "maxLines": 1,
+        "color": { "bind": "state.accent" },
+        "visibleIf": { "path": "env.compact", "equals": true }
       },
       {
         "type": "row",
         "justify": "spaceBetween",
+        "align": "center",
+        "visibleIf": { "path": "env.compact", "equals": false },
         "children": [
           {
             "type": "text",
@@ -33,11 +47,20 @@
           {
             "type": "text",
             "text": { "bind": "state.switchAt", "format": "countdown" },
-            "size": "body",
-            "weight": "medium",
+            "size": "title",
+            "weight": "bold",
+            "maxLines": 1,
             "color": { "bind": "state.accent" }
           }
         ]
+      },
+      {
+        "type": "text",
+        "text": { "bind": "state.detail" },
+        "size": "small",
+        "tone": "secondary",
+        "maxLines": 1,
+        "visibleIf": { "path": "env.compact", "equals": false }
       },
       {
         "type": "text",

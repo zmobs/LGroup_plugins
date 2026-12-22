@@ -50,6 +50,19 @@ function normalizeHex(value) {
   return /^[0-9A-F]{6}$/.test(text) ? text : null;
 }
 
+/** 把强调色按比例混向白色，得到适合做卡片底色的浅色（不含透明度）。 */
+function tintHex(hex, amount) {
+  const rgb = [0, 2, 4].map(function (offset) {
+    return parseInt(hex.substring(offset, offset + 2), 16);
+  });
+  return rgb
+    .map(function (channel) {
+      const mixed = Math.round(channel + (255 - channel) * amount);
+      return (mixed < 16 ? '0' : '') + mixed.toString(16).toUpperCase();
+    })
+    .join('');
+}
+
 /** 内置安排打底，叠加存储里在线补到的年份（同一年份以存储为准）。 */
 function mergeHolidays(stored) {
   const merged = {};
@@ -177,6 +190,36 @@ function nextSwitchAt(ms, ranges) {
   return Date.UTC(bj.year, bj.month - 1, bj.day + 61, 9) - BEIJING_OFFSET_MS;
 }
 
+/** 上一次切换的真实 UTC 毫秒；用于算当前时段走了多少。 */
+function previousSwitchAt(ms, ranges) {
+  const bj = beijingFields(ms);
+  const beijingMs = ms + BEIJING_OFFSET_MS;
+  for (let offset = 0; offset >= -60; offset -= 1) {
+    const day = new Date(Date.UTC(bj.year, bj.month - 1, bj.day + offset));
+    const year = day.getUTCFullYear();
+    const month = day.getUTCMonth() + 1;
+    const date = day.getUTCDate();
+    if (!isWorkday(year, month, date, day.getUTCDay(), ranges)) {
+      continue;
+    }
+    const minutes = [18 * 60, 14 * 60, 12 * 60, 9 * 60];
+    for (let i = 0; i < minutes.length; i += 1) {
+      const minute = minutes[i];
+      const candidate = Date.UTC(
+        year,
+        month - 1,
+        date,
+        Math.floor(minute / 60),
+        minute % 60
+      );
+      if (candidate <= beijingMs) {
+        return candidate - BEIJING_OFFSET_MS;
+      }
+    }
+  }
+  return ms - 24 * 60 * 60 * 1000;
+}
+
 /** 把切换时刻格式化成北京时间，供设置页直接展示。 */
 function formatBeijing(ms) {
   const date = new Date(ms + BEIJING_OFFSET_MS);
@@ -226,12 +269,17 @@ async function readHolidays() {
 function buildState(ms, ranges, colors) {
   const peak = isPeak(ms, ranges);
   const switchAt = nextSwitchAt(ms, ranges);
+  const previousAt = previousSwitchAt(ms, ranges);
+  const span = Math.max(1, switchAt - previousAt);
+  const elapsed = Math.min(Math.max(ms - previousAt, 0), span);
   const accent = peak ? colors.peakColor : colors.offPeakColor;
   return {
     isPeak: peak,
     tone: peak ? 'warning' : 'success',
     icon: peak ? 'warning' : 'success',
     accent: '#' + accent,
+    background: '#' + tintHex(accent, 0.88),
+    progress: Math.round((elapsed / span) * 1000) / 1000,
     headline: peak ? '高峰时段' : '空闲时段',
     detail: peak ? '当前按高峰价格计费。' : '当前是空闲时段，价格为高峰的一半。',
     remainingLabel: peak ? '距离进入空闲时段' : '距离进入高峰时段',
