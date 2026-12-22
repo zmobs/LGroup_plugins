@@ -1,14 +1,17 @@
 {
   "schemaVersion": 1,
   "title": "DeepSeek 时段",
-  "onLoad": { "action": "load" },
+  "onLoad": {
+    "action": "load",
+    "params": { "brightness": "{{env.brightness}}" }
+  },
   "root": {
     "type": "column",
     "gap": "lg",
     "children": [
       {
         "type": "text",
-        "text": "空闲与高峰各用一种强调色，卡片标题、倒计时与图标都会跟着变色。填 6 位十六进制（如 059669）。",
+        "text": "空闲与高峰各用一种强调色，卡片标题、倒计时与图标都会跟着变色，并自动适配明暗主题、保证文字可读性。填 6 位十六进制（如 047857）。",
         "tone": "secondary",
         "size": "small"
       },
@@ -24,14 +27,14 @@
                 "type": "textField",
                 "bind": "form.offPeakColor",
                 "label": "空闲时段颜色（RRGGBB）",
-                "placeholder": "059669",
+                "placeholder": "047857",
                 "maxLength": 7
               },
               {
                 "type": "textField",
                 "bind": "form.peakColor",
                 "label": "高峰时段颜色（RRGGBB）",
-                "placeholder": "D97706",
+                "placeholder": "B45309",
                 "maxLength": 7
               }
             ]
@@ -86,7 +89,10 @@
                 "type": "button",
                 "label": "更新节假日数据",
                 "variant": "secondary",
-                "onTap": { "action": "holidays.update" }
+                "onTap": {
+                  "action": "holidays.update",
+                  "params": { "brightness": "{{env.brightness}}" }
+                }
               }
             ]
           }
@@ -111,7 +117,8 @@
               "action": "save",
               "params": {
                 "offPeakColor": "{{form.offPeakColor}}",
-                "peakColor": "{{form.peakColor}}"
+                "peakColor": "{{form.peakColor}}",
+                "brightness": "{{env.brightness}}"
               }
             }
           }

@@ -5,8 +5,8 @@
 // 脚本没有定时器，实时刷新全部来自宿主 tick。
 
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
-const DEFAULT_OFF_PEAK = '059669';
-const DEFAULT_PEAK = 'D97706';
+const DEFAULT_OFF_PEAK = '047857';
+const DEFAULT_PEAK = 'B45309';
 const STORAGE_COLORS = 'colors';
 const STORAGE_HOLIDAYS = 'holidays';
 
@@ -50,17 +50,56 @@ function normalizeHex(value) {
   return /^[0-9A-F]{6}$/.test(text) ? text : null;
 }
 
-/** 把强调色按比例混向白色，得到适合做卡片底色的浅色（不含透明度）。 */
-function tintHex(hex, amount) {
-  const rgb = [0, 2, 4].map(function (offset) {
-    return parseInt(hex.substring(offset, offset + 2), 16);
-  });
-  return rgb
-    .map(function (channel) {
-      const mixed = Math.round(channel + (255 - channel) * amount);
-      return (mixed < 16 ? '0' : '') + mixed.toString(16).toUpperCase();
+/** 把 hex 按比例混向目标色；amount 为 0..1。 */
+function mixHex(hex, target, amount) {
+  const parse = function (value) {
+    return [0, 2, 4].map(function (offset) {
+      return parseInt(value.substring(offset, offset + 2), 16);
+    });
+  };
+  const from = parse(hex);
+  const to = parse(target);
+  return from
+    .map(function (channel, index) {
+      const mixed = Math.round(channel + (to[index] - channel) * amount);
+      const clamped = Math.max(0, Math.min(255, mixed));
+      return (clamped < 16 ? '0' : '') + clamped.toString(16).toUpperCase();
     })
     .join('');
+}
+
+/** 把强调色按比例混向白色，得到浅色模式下的柔和卡片底色。 */
+function tintHex(hex, amount) {
+  return mixHex(hex, 'FFFFFF', amount);
+}
+
+function relativeLuminance(hex) {
+  const linear = [0, 2, 4].map(function (offset) {
+    const channel = parseInt(hex.substring(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : Math.pow((channel + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(a, b) {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** 保持色相，把前景色往黑/白推到与底色至少 4.5:1 的对比度。 */
+function readableAccent(accent, background, dark) {
+  const target = dark ? 'FFFFFF' : '000000';
+  let candidate = accent;
+  for (let step = 0; step <= 10; step += 1) {
+    if (contrastRatio(candidate, background) >= 4.5) {
+      return candidate;
+    }
+    candidate = mixHex(accent, target, (step + 1) / 10);
+  }
+  return target;
 }
 
 /** 内置安排打底，叠加存储里在线补到的年份（同一年份以存储为准）。 */
@@ -266,19 +305,25 @@ async function readHolidays() {
 }
 
 /** 卡片状态：时段、配色、下一次切换时间戳与展示文案。 */
-function buildState(ms, ranges, colors) {
+function buildState(ms, ranges, colors, brightness) {
   const peak = isPeak(ms, ranges);
   const switchAt = nextSwitchAt(ms, ranges);
   const previousAt = previousSwitchAt(ms, ranges);
   const span = Math.max(1, switchAt - previousAt);
   const elapsed = Math.min(Math.max(ms - previousAt, 0), span);
   const accent = peak ? colors.peakColor : colors.offPeakColor;
+  const dark = brightness === 'dark';
+  // 明暗主题下分别从深色底 / 白色派生底色，再按 WCAG 对比度校准前景色。
+  const background = dark
+    ? mixHex(accent, '16181D', 0.78)
+    : tintHex(accent, 0.88);
+  const readable = readableAccent(accent, background, dark);
   return {
     isPeak: peak,
     tone: peak ? 'warning' : 'success',
     icon: peak ? 'warning' : 'success',
-    accent: '#' + accent,
-    background: '#' + tintHex(accent, 0.88),
+    accent: '#' + readable,
+    background: '#' + background,
     progress: Math.round((elapsed / span) * 1000) / 1000,
     headline: peak ? '高峰时段' : '空闲时段',
     detail: peak ? '当前按高峰价格计费。' : '当前是空闲时段，价格为高峰的一半。',
@@ -288,8 +333,8 @@ function buildState(ms, ranges, colors) {
   };
 }
 
-async function buildSettingsState(colors, ranges, extra) {
-  const state = buildState(Date.now(), ranges, colors);
+async function buildSettingsState(colors, ranges, extra, brightness) {
+  const state = buildState(Date.now(), ranges, colors, brightness);
   state.holidaySummary = holidaySummary(ranges);
   state.holidayHint = holidayHint(extra || {});
   return state;
@@ -405,15 +450,19 @@ globalThis.pluginActions = {
     // `at` 只给调试 / 单测用；宿主 tick 不会传，正常走当前时间。
     const now =
       params && typeof params.at === 'number' ? params.at : Date.now();
-    return { state: buildState(now, await readHolidays(), await readColors()) };
+    const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
+    return {
+      state: buildState(now, await readHolidays(), await readColors(), brightness)
+    };
   },
 
   /** 设置页打开：回填配色与节假日状态。 */
-  async load() {
+  async load(params) {
+    const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
     const colors = await readColors();
     const ranges = await readHolidays();
     return {
-      state: await buildSettingsState(colors, ranges),
+      state: await buildSettingsState(colors, ranges, undefined, brightness),
       form: { offPeakColor: colors.offPeakColor, peakColor: colors.peakColor }
     };
   },
@@ -426,21 +475,23 @@ globalThis.pluginActions = {
       return {
         ok: false,
         code: 'invalid_color',
-        message: '颜色必须是 6 位十六进制，例如 059669'
+        message: '颜色必须是 6 位十六进制，例如 047857'
       };
     }
+    const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
     const colors = { offPeakColor: offPeak, peakColor: peak };
     await plugin.storage.set(STORAGE_COLORS, colors);
     const ranges = await readHolidays();
     return {
-      state: buildState(Date.now(), ranges, colors),
+      state: buildState(Date.now(), ranges, colors, brightness),
       form: { offPeakColor: offPeak, peakColor: peak },
       toast: '配色已保存'
     };
   },
 
   /** 在线补齐当年与次年的放假安排；拿不到就继续用内置数据。 */
-  async 'holidays.update'() {
+  async 'holidays.update'(params) {
+    const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
     const result = await updateHolidays();
     const ranges = await readHolidays();
     const colors = await readColors();
@@ -457,7 +508,7 @@ globalThis.pluginActions = {
         : Object.keys(result.saved).length > 0
           ? '节假日数据已更新'
           : '节假日数据已经是最新的',
-      state: await buildSettingsState(colors, ranges, extra)
+      state: await buildSettingsState(colors, ranges, extra, brightness)
     };
   }
 };

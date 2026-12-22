@@ -13,7 +13,8 @@
         "text": { "bind": "state.headline" },
         "tone": { "bind": "state.tone" },
         "icon": { "bind": "state.icon" },
-        "color": { "bind": "state.accent" }
+        "color": { "bind": "state.accent" },
+        "transition": "fade"
       },
       {
         "type": "progress",
