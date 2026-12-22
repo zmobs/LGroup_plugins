@@ -3,9 +3,9 @@
   "apiVersion": 1,
   "id": "com.dobuilder.keyboard_music",
   "name": "音乐键盘",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "开启后全局接管键盘，把每一次按键变成音符，并实时高亮虚拟键盘；支持音色、音量与曲目播放。离开插件页、最小化到托盘或退出软件后立即把键盘还给系统。",
-  "minAppVersion": "1.1.1",
+  "minAppVersion": "1.2.0",
   "uiKind": "script",
   "compatibility": {
     "roles": ["primary"],
@@ -14,22 +14,33 @@
   "runtime": {
     "entry": "main.js"
   },
-  "permissions": ["input.keyboard", "audio.output"],
+  "native": {
+    "kind": "sidecar",
+    "abiVersion": 1,
+    "artifacts": [
+      {
+        "platform": "windows",
+        "arch": "x64",
+        "entry": "native/win-x64/keyboard-music-host.exe",
+        "sha256": ""
+      }
+    ],
+    "capabilities": ["input.keyboard", "audio.output"]
+  },
+  "permissions": ["native", "input.keyboard", "audio.output"],
   "uses": [
-    "input.keyboard.start",
-    "input.keyboard.stop",
-    "input.keyboard.diagnostics",
-    "audio.synth.set_instrument",
-    "audio.synth.set_volume",
+    "native.start",
+    "native.call",
+    "native.stop",
+    "native.status",
     "audio.sequence.play",
     "audio.sequence.stop",
-    "audio.sequence.status",
-    "ui.close",
-    "ui.set_form"
+    "ui.close"
   ],
   "actions": [
     "start_capture",
     "stop_capture",
+    "handle_native_status",
     "diagnostics",
     "apply_style",
     "apply_volume",

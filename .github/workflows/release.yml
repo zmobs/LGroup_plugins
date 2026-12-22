@@ -10,11 +10,17 @@ permissions:
 
 jobs:
   package:
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        target: [windows-x64, macos-x64, macos-arm64]
+        include:
+          - target: windows-x64
+            os: windows-latest
+          - target: macos-x64
+            os: macos-13
+          - target: macos-arm64
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -31,14 +37,27 @@ jobs:
           [[ -f "$id/manifest.json" ]] || { echo "找不到插件目录：$id"; exit 1; }
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
+      - name: Build native sidecar (Windows)
+        if: matrix.target == 'windows-x64'
+        shell: pwsh
+        run: |
+          $id = "${{ steps.meta.outputs.id }}"
+          if (Test-Path "$id/native/CMakeLists.txt") {
+            pwsh -NoProfile -File scripts/build_native_windows.ps1 `
+              -Configuration Release `
+              -OutDir "$id/native/win-x64"
+          }
+
       - name: Package
         shell: bash
         run: |
           set -euo pipefail
+          extra=""
+          if [[ "${{ matrix.target }}" == "windows-x64" ]]; then extra="--require-native"; fi
           python scripts/package.py \
             --plugin-dir "${{ steps.meta.outputs.id }}" \
             --target "${{ matrix.target }}" \
-            --output release
+            --output release $extra
 
       - uses: actions/upload-artifact@v4
         with:
@@ -63,11 +82,16 @@ jobs:
         run: |
           set -euo pipefail
           id="${GITHUB_REF_NAME%-v*}"
-          cp "$id/manifest.json" release/
-          if [[ -f "$id/ui.json" ]]; then
-            cp "$id/ui.json" release/
+          if [[ -f release/manifest.windows-x64.json ]]; then
+            cp release/manifest.windows-x64.json release/manifest.json
+          elif [[ -f release/manifest.json ]]; then
+            : # package.py 已写入
           else
-            # 脚本 UI 没有 ui.json；市场 sync 仍要求该资产存在。
+            cp "$id/manifest.json" release/manifest.json
+          fi
+          if [[ -f "$id/ui.json" ]]; then
+            cp "$id/ui.json" release/ui.json
+          else
             echo '{}' > release/ui.json
           fi
 

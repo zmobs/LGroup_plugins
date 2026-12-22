@@ -172,9 +172,17 @@ function notesFor(song) {
   const result = [];
   for (let i = 0; i < song.notes.length; i += 1) {
     const note = song.notes[i];
-    if (note.degree < 0) continue;
+    const beats = note.beats === undefined ? 1 : note.beats;
+    if (note.degree < 0) {
+      // 宿主序列协议没有 rest 音符：把休止时值加到前一个音上，
+      // 让下一个音推迟开始，而不是把停顿整段丢掉。
+      if (result.length > 0) {
+        result[result.length - 1].beats += beats;
+      }
+      continue;
+    }
     const key = MELODY_KEYS[note.degree];
-    result.push({ vk: key.vk, scan: key.scan, beats: note.beats });
+    result.push({ vk: key.vk, scan: key.scan, beats: beats });
   }
   return result;
 }
@@ -188,6 +196,15 @@ async function capture(running) {
 }
 
 globalThis.pluginUi = {
+  subscriptions: [
+    {
+      id: 'native_status',
+      source: 'native.com.dobuilder.keyboard_music',
+      channel: 'status',
+      onEvent: { action: 'handle_native_status' }
+    }
+  ],
+
   onLoad(ctx) {
     return {
       state: {
@@ -235,7 +252,10 @@ globalThis.pluginUi = {
           label: '开始捕获',
           variant: 'primary',
           disabledIf: { path: 'state.running', equals: true },
-          onTap: ui.action('start_capture')
+          onTap: ui.action('start_capture', {
+            style: '{{form.style}}',
+            volume: '{{form.volume}}'
+          })
         }),
         ui.button({
           label: '停止捕获',
@@ -265,7 +285,10 @@ globalThis.pluginUi = {
             { label: '8-bit', value: 'chip' },
             { label: '打字机', value: 'typewriter' }
           ],
-          onChange: ui.action('apply_style', { instrument: '{{form.style}}' })
+          onChange: ui.action('apply_style', {
+            id: '{{state.captureSession}}',
+            instrument: '{{form.style}}'
+          })
         }),
         ui.select({
           bind: 'form.volume',
@@ -276,7 +299,10 @@ globalThis.pluginUi = {
             { label: '75%', value: 75 },
             { label: '100%', value: 100 }
           ],
-          onChange: ui.action('apply_volume', { volume: '{{form.volume}}' })
+          onChange: ui.action('apply_volume', {
+            id: '{{state.captureSession}}',
+            volume: '{{form.volume}}'
+          })
         })
       ]),
       ui.section({ title: '曲目播放', gap: 'sm' }, [
@@ -332,21 +358,42 @@ globalThis.pluginUi = {
 };
 
 globalThis.pluginActions = {
-  async start_capture() {
+  async start_capture(params) {
     await plugin.call('audio.sequence.stop', {});
-    const result = await plugin.call('input.keyboard.start', {});
+    const started = await plugin.call('native.start', {});
+    if (!started.ok) {
+      return {
+        ok: false,
+        code: started.code || 'native_failed',
+        message: started.message || '原生进程启动失败'
+      };
+    }
+    const sessionId = started.state.sessionId;
+    const style = text(params && params.style, 'marimba');
+    const rawVolume = params && params.volume;
+    const parsedVolume = typeof rawVolume === 'number'
+      ? rawVolume
+      : Number(rawVolume);
+    const volume = isNaN(parsedVolume) ? 75 : parsedVolume;
+    const result = await plugin.call('native.call', {
+      id: sessionId,
+      command: 'start',
+      params: { style: style, volume: volume }
+    });
     if (!result.ok) {
+      await plugin.call('native.stop', { id: sessionId });
       return {
         ok: false,
         code: result.code || 'capture_failed',
         message: result.message || '键盘捕获启动失败'
       };
     }
-    const sessionId = result.state.sessionId;
     return {
       state: {
         running: true,
         captureSession: sessionId,
+        playing: false,
+        runId: '',
         statusText: '正在捕获',
         diagnosticsText: '正在读取钩子心跳…'
       },
@@ -356,9 +403,19 @@ globalThis.pluginActions = {
 
   async stop_capture(params) {
     const id = text(params && params.id, '');
-    const result = await plugin.call('input.keyboard.stop', { id: id });
+    const result = await plugin.call('native.stop', { id: id });
+    // 会话已经不在了（not_found）等同于已经归还键盘；其它失败保持 running，
+    // 避免界面说「已停止」而钩子还在拦截。
+    const stopped = result.ok || result.code === 'not_found';
+    if (!stopped) {
+      return {
+        ok: false,
+        code: result.code || 'stop_failed',
+        message: result.message || '停止捕获失败'
+      };
+    }
     return {
-      ok: result.ok,
+      ok: true,
       state: {
         running: false,
         captureSession: '',
@@ -369,13 +426,31 @@ globalThis.pluginActions = {
     };
   },
 
+  async handle_native_status(params) {
+    const envelope = params && params.event;
+    const data = envelope && envelope.data;
+    if (!data || data.running !== false) {
+      return { ok: true, rerender: false };
+    }
+    await plugin.call('native.stop', {});
+    return {
+      state: {
+        running: false,
+        captureSession: '',
+        statusText: '未开始',
+        diagnosticsText: '原生进程已停止：' + text(data.reason, '未知原因')
+      }
+    };
+  },
+
   async diagnostics(params) {
     const id = text(params && params.id, '');
     if (!id) {
       return { state: { diagnosticsText: '请先开始捕获。' } };
     }
-    const result = await plugin.call('input.keyboard.diagnostics', { id: id });
+    const result = await plugin.call('native.status', { id: id });
     const data = result.state && result.state.diagnostics;
+    const stillRunning = result.state && result.state.running === true;
     if (!data) {
       return {
         state: {
@@ -386,7 +461,6 @@ globalThis.pluginActions = {
         }
       };
     }
-    const stillRunning = data.running === true;
     return {
       state: {
         running: stillRunning,
@@ -400,26 +474,40 @@ globalThis.pluginActions = {
   },
 
   async apply_style(params) {
+    if (!text(params && params.id, '')) {
+      return { ok: true, rerender: false };
+    }
     const instrument = text(params && params.instrument, 'marimba');
-    const result = await plugin.call('audio.synth.set_instrument', {
-      instrument: instrument
+    const result = await plugin.call('native.call', {
+      id: text(params && params.id, ''),
+      command: 'set_style',
+      params: { style: instrument }
     });
     return {
       ok: result.ok,
-      state: result.state || {},
       message: result.message,
       toast: result.ok ? '音色已切换' : result.message
     };
   },
 
   async apply_volume(params) {
-    const volume = params && params.volume;
-    const result = await plugin.call('audio.synth.set_volume', {
-      volume: volume
+    if (!text(params && params.id, '')) {
+      return { ok: true, rerender: false };
+    }
+    const rawVolume = params && params.volume;
+    const parsedVolume = typeof rawVolume === 'number'
+      ? rawVolume
+      : Number(rawVolume);
+    if (isNaN(parsedVolume)) {
+      return { ok: false, code: 'bad_params', message: '音量不合法' };
+    }
+    const result = await plugin.call('native.call', {
+      id: text(params && params.id, ''),
+      command: 'set_volume',
+      params: { volume: parsedVolume }
     });
     return {
       ok: result.ok,
-      state: result.state || {},
       message: result.message,
       toast: result.ok ? '音量已保存' : result.message
     };
@@ -427,6 +515,8 @@ globalThis.pluginActions = {
 
   async play_song(params) {
     const song = songById(text(params && params.song, 'scale'));
+    // 先停掉上一段，避免连点叠加多条序列。
+    await plugin.call('audio.sequence.stop', {});
     const rawVolume = params && params.volume;
     const parsedVolume = typeof rawVolume === 'number'
       ? rawVolume
