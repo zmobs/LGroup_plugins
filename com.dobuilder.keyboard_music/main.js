@@ -78,7 +78,7 @@ function buildKeys() {
     if (x > columns) columns = x;
     y += 1;
   }
-  return { keys: result, columns: columns, rows: KEY_ROWS.length };
+  return { keys: result, columns: Math.ceil(columns), rows: KEY_ROWS.length };
 }
 
 const keyLayout = buildKeys();
@@ -234,7 +234,7 @@ globalThis.pluginUi = {
     return ui.column({ gap: 'md', padding: 'md' }, [
       ui.row({ gap: 'sm', align: 'center', justify: 'spaceBetween' }, [
         ui.column({ gap: 'xs' }, [
-          ui.text({ text: '音乐键盘', size: 'lg', weight: 'bold' }),
+          ui.text({ text: '音乐键盘', size: 'large', weight: 'bold' }),
           ui.text({
             text: '开启后全局接管键盘；离开页面、最小化到托盘或退出软件会立即停止。',
             tone: 'secondary',
