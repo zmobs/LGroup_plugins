@@ -10,22 +10,186 @@
     "children": [
       {
         "type": "text",
-        "text": "保存常用网址后，可从首页快捷入口回到本页；点「打开」用系统浏览器访问，站点图标会在保存后自动抓取并缓存在本地数据目录。",
+        "text": "点「新增网址」粘贴网址即可，名称和图标会自动尝试抓取；可以用分组把收藏归类。点「打开」用系统浏览器访问。",
         "tone": "secondary",
         "size": "small"
       },
       {
-        "type": "section",
-        "title": "新增 / 编辑",
-        "description": "留空名称时自动使用域名；只接受 http/https 网址。",
+        "type": "row",
+        "gap": "sm",
+        "align": "center",
+        "justify": "spaceBetween",
         "children": [
           {
-            "type": "textField",
-            "bind": "form.title",
-            "label": "名称",
-            "placeholder": "例如：DoBuilder 仓库",
-            "maxLength": 80
+            "type": "keyValue",
+            "items": [
+              {
+                "label": "收藏数量",
+                "value": {
+                  "bind": "state.count"
+                }
+              },
+              {
+                "label": "分组数量",
+                "value": {
+                  "bind": "state.groupCount"
+                }
+              }
+            ]
           },
+          {
+            "type": "button",
+            "label": "新增网址",
+            "variant": "primary",
+            "onTap": {
+              "action": "ui.set_form",
+              "params": {
+                "editOpen": true,
+                "editId": "",
+                "title": "",
+                "url": "",
+                "group": ""
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "收藏",
+        "children": [
+          {
+            "type": "list",
+            "items": {
+              "bind": "state.rows"
+            },
+            "keyField": "rowKey",
+            "emptyText": "还没有收藏的网址，点「新增网址」开始吧。",
+            "item": {
+              "type": "column",
+              "gap": "xs",
+              "children": [
+                {
+                  "type": "text",
+                  "text": {
+                    "bind": "item.label"
+                  },
+                  "size": "small",
+                  "weight": "bold",
+                  "tone": "secondary",
+                  "visibleIf": {
+                    "path": "item.isHeader",
+                    "equals": true
+                  }
+                },
+                {
+                  "type": "row",
+                  "gap": "sm",
+                  "align": "center",
+                  "visibleIf": {
+                    "path": "item.isHeader",
+                    "equals": false
+                  },
+                  "children": [
+                    {
+                      "type": "image",
+                      "src": {
+                        "bind": "item.icon"
+                      },
+                      "height": "xs",
+                      "fit": "contain",
+                      "visibleIf": {
+                        "path": "item.hasIcon",
+                        "equals": true
+                      }
+                    },
+                    {
+                      "type": "column",
+                      "flex": 1,
+                      "gap": "xs",
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": {
+                            "bind": "item.title"
+                          },
+                          "weight": "medium",
+                          "maxLines": 1
+                        },
+                        {
+                          "type": "text",
+                          "text": {
+                            "bind": "item.url"
+                          },
+                          "tone": "secondary",
+                          "size": "small",
+                          "maxLines": 1
+                        }
+                      ]
+                    },
+                    {
+                      "type": "row",
+                      "gap": "xs",
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "button",
+                          "label": "打开",
+                          "variant": "text",
+                          "size": "sm",
+                          "onTap": {
+                            "action": "web_bookmarks.open",
+                            "params": {
+                              "id": "{{item.id}}"
+                            }
+                          }
+                        },
+                        {
+                          "type": "button",
+                          "label": "编辑",
+                          "variant": "text",
+                          "size": "sm",
+                          "onTap": {
+                            "action": "web_bookmarks.select",
+                            "params": {
+                              "id": "{{item.id}}"
+                            }
+                          }
+                        },
+                        {
+                          "type": "button",
+                          "label": "删除",
+                          "variant": "danger",
+                          "size": "sm",
+                          "confirm": {
+                            "title": "删除网址收藏",
+                            "message": "会删除这条收藏及其本地图标缓存，删除后无法恢复。",
+                            "actionLabel": "删除"
+                          },
+                          "onTap": {
+                            "action": "web_bookmarks.delete",
+                            "params": {
+                              "id": "{{item.id}}"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "dialog",
+        "bind": "form.editOpen",
+        "title": "新增 / 编辑网址",
+        "description": "只需要粘贴网址；名称留空会自动抓取网页标题，图标也会在保存后自动缓存。",
+        "closeLabel": "取消",
+        "gap": "sm",
+        "children": [
           {
             "type": "textField",
             "bind": "form.url",
@@ -33,6 +197,20 @@
             "placeholder": "https://example.com",
             "maxLength": 2048,
             "required": true
+          },
+          {
+            "type": "textField",
+            "bind": "form.title",
+            "label": "名称",
+            "placeholder": "留空自动获取网页标题",
+            "maxLength": 120
+          },
+          {
+            "type": "textField",
+            "bind": "form.group",
+            "label": "分组",
+            "placeholder": "例如：工作；留空归入「未分组」",
+            "maxLength": 40
           },
           {
             "type": "row",
@@ -44,7 +222,14 @@
                 "label": "清空",
                 "variant": "text",
                 "onTap": {
-                  "action": "web_bookmarks.reset"
+                  "action": "ui.set_form",
+                  "params": {
+                    "editOpen": true,
+                    "editId": "",
+                    "title": "",
+                    "url": "",
+                    "group": ""
+                  }
                 }
               },
               {
@@ -56,109 +241,12 @@
                   "params": {
                     "id": "{{form.editId}}",
                     "title": "{{form.title}}",
-                    "url": "{{form.url}}"
+                    "url": "{{form.url}}",
+                    "group": "{{form.group}}"
                   }
                 }
               }
             ]
-          }
-        ]
-      },
-      {
-        "type": "section",
-        "title": "收藏",
-        "children": [
-          {
-            "type": "keyValue",
-            "items": [
-              {
-                "label": "收藏数量",
-                "value": {
-                  "bind": "state.count"
-                }
-              }
-            ]
-          },
-          {
-            "type": "list",
-            "items": {
-              "bind": "state.bookmarks"
-            },
-            "emptyText": "还没有收藏的网址，先在上方添加一条。",
-            "item": {
-              "type": "column",
-              "gap": "sm",
-              "children": [
-                {
-                  "type": "row",
-                  "gap": "sm",
-                  "align": "center",
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": {
-                        "bind": "item.title"
-                      },
-                      "weight": "medium"
-                    },
-                    {
-                      "type": "text",
-                      "text": {
-                        "bind": "item.url"
-                      },
-                      "tone": "secondary",
-                      "size": "small",
-                      "maxLines": 1
-                    }
-                  ]
-                },
-                {
-                  "type": "row",
-                  "gap": "sm",
-                  "justify": "end",
-                  "children": [
-                    {
-                      "type": "button",
-                      "label": "打开",
-                      "variant": "text",
-                      "onTap": {
-                        "action": "web_bookmarks.open",
-                        "params": {
-                          "id": "{{item.id}}"
-                        }
-                      }
-                    },
-                    {
-                      "type": "button",
-                      "label": "编辑",
-                      "variant": "text",
-                      "onTap": {
-                        "action": "web_bookmarks.select",
-                        "params": {
-                          "id": "{{item.id}}"
-                        }
-                      }
-                    },
-                    {
-                      "type": "button",
-                      "label": "删除",
-                      "variant": "danger",
-                      "confirm": {
-                        "title": "删除网址收藏",
-                        "message": "会删除这条收藏及其本地图标缓存，删除后无法恢复。",
-                        "actionLabel": "删除"
-                      },
-                      "onTap": {
-                        "action": "web_bookmarks.delete",
-                        "params": {
-                          "id": "{{item.id}}"
-                        }
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
           }
         ]
       }
