@@ -1,4 +1,4 @@
-{
+﻿{
   "schemaVersion": 1,
   "root": {
     "type": "column",
@@ -36,6 +36,7 @@
           {
             "type": "row",
             "justify": "spaceBetween",
+            "align": "center",
             "children": [
               {
                 "type": "text",
@@ -43,19 +44,40 @@
                   "bind": "state.metrics.opencode_quota.rolling.usedPercent.label"
                 },
                 "size": "small",
-                "tone": "secondary"
+                "tone": "secondary",
+                "maxLines": 1
               },
               {
-                "type": "text",
-                "text": {
-                  "bind": "state.metrics.opencode_quota.rolling.usedPercent.ratio",
-                  "format": "percent"
-                },
-                "size": "small",
-                "weight": "bold",
-                "tone": {
-                  "bind": "state.metrics.opencode_quota.rolling.usedPercent.status"
-                }
+                "type": "row",
+                "gap": "sm",
+                "align": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": {
+                      "bind": "state.metrics.opencode_quota.rolling.usedPercent.expiresAtLabel"
+                    },
+                    "size": "small",
+                    "tone": "secondary",
+                    "maxLines": 1,
+                    "visibleIf": {
+                      "path": "state.metrics.opencode_quota.rolling.usedPercent.expiresAtLabel",
+                      "empty": false
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": {
+                      "bind": "state.metrics.opencode_quota.rolling.usedPercent.ratio",
+                      "format": "percent"
+                    },
+                    "size": "small",
+                    "weight": "bold",
+                    "tone": {
+                      "bind": "state.metrics.opencode_quota.rolling.usedPercent.status"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -82,6 +104,7 @@
           {
             "type": "row",
             "justify": "spaceBetween",
+            "align": "center",
             "children": [
               {
                 "type": "text",
@@ -89,19 +112,40 @@
                   "bind": "state.metrics.opencode_quota.weekly.usedPercent.label"
                 },
                 "size": "small",
-                "tone": "secondary"
+                "tone": "secondary",
+                "maxLines": 1
               },
               {
-                "type": "text",
-                "text": {
-                  "bind": "state.metrics.opencode_quota.weekly.usedPercent.ratio",
-                  "format": "percent"
-                },
-                "size": "small",
-                "weight": "bold",
-                "tone": {
-                  "bind": "state.metrics.opencode_quota.weekly.usedPercent.status"
-                }
+                "type": "row",
+                "gap": "sm",
+                "align": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": {
+                      "bind": "state.metrics.opencode_quota.weekly.usedPercent.expiresAtLabel"
+                    },
+                    "size": "small",
+                    "tone": "secondary",
+                    "maxLines": 1,
+                    "visibleIf": {
+                      "path": "state.metrics.opencode_quota.weekly.usedPercent.expiresAtLabel",
+                      "empty": false
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": {
+                      "bind": "state.metrics.opencode_quota.weekly.usedPercent.ratio",
+                      "format": "percent"
+                    },
+                    "size": "small",
+                    "weight": "bold",
+                    "tone": {
+                      "bind": "state.metrics.opencode_quota.weekly.usedPercent.status"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -128,6 +172,7 @@
           {
             "type": "row",
             "justify": "spaceBetween",
+            "align": "center",
             "children": [
               {
                 "type": "text",
@@ -135,19 +180,40 @@
                   "bind": "state.metrics.opencode_quota.monthly.usedPercent.label"
                 },
                 "size": "small",
-                "tone": "secondary"
+                "tone": "secondary",
+                "maxLines": 1
               },
               {
-                "type": "text",
-                "text": {
-                  "bind": "state.metrics.opencode_quota.monthly.usedPercent.ratio",
-                  "format": "percent"
-                },
-                "size": "small",
-                "weight": "bold",
-                "tone": {
-                  "bind": "state.metrics.opencode_quota.monthly.usedPercent.status"
-                }
+                "type": "row",
+                "gap": "sm",
+                "align": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": {
+                      "bind": "state.metrics.opencode_quota.monthly.usedPercent.expiresAtLabel"
+                    },
+                    "size": "small",
+                    "tone": "secondary",
+                    "maxLines": 1,
+                    "visibleIf": {
+                      "path": "state.metrics.opencode_quota.monthly.usedPercent.expiresAtLabel",
+                      "empty": false
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": {
+                      "bind": "state.metrics.opencode_quota.monthly.usedPercent.ratio",
+                      "format": "percent"
+                    },
+                    "size": "small",
+                    "weight": "bold",
+                    "tone": {
+                      "bind": "state.metrics.opencode_quota.monthly.usedPercent.status"
+                    }
+                  }
+                ]
               }
             ]
           },

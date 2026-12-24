@@ -26,11 +26,13 @@
             "compact": true,
             "onTap": { "action": "dashboard.open_settings" }
           }
-        ]
+        ],
+        "visibleIf": { "path": "env.compact", "equals": false }
       },
       {
         "type": "row",
         "align": "center",
+        "gap": "sm",
         "children": [
           {
             "type": "text",
@@ -57,6 +59,28 @@
         "tone": { "bind": "state.metric.status" },
         "thickness": 5,
         "visibleIf": { "path": "state.metric", "exists": true }
+      },
+      {
+        "type": "row",
+        "justify": "spaceBetween",
+        "children": [
+          {
+            "type": "text",
+            "text": "到期时间",
+            "size": "small",
+            "tone": "secondary"
+          },
+          {
+            "type": "text",
+            "text": { "bind": "state.metric.expiresAtLabel" },
+            "size": "small",
+            "tone": "secondary"
+          }
+        ],
+        "visibleIf": {
+          "path": "state.metric.expiresAtLabel",
+          "empty": false
+        }
       },
       {
         "type": "text",
