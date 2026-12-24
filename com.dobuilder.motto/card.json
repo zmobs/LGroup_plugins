@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "root": {
+    "type": "column",
+    "gap": "xs",
+    "justify": "start",
+    "align": "stretch",
+    "padding": "sm",
+    "children": [
+      {
+        "type": "row",
+        "align": "start",
+        "gap": "sm",
+        "visibleIf": { "path": "env.compact", "equals": false },
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.panel.title" },
+            "size": "small",
+            "weight": "bold",
+            "tone": "secondary",
+            "flex": 1
+          },
+          {
+            "type": "button",
+            "label": "",
+            "icon": "edit",
+            "tooltip": "编辑座右铭",
+            "variant": "text",
+            "size": "xs",
+            "onTap": { "action": "dashboard.open_settings" }
+          }
+        ]
+      },
+      {
+        "type": "column",
+        "flex": 1,
+        "justify": "center",
+        "align": "stretch",
+        "gap": "xs",
+        "visibleIf": { "path": "env.compact", "equals": false },
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.motto.text" },
+            "size": "title",
+            "weight": "medium",
+            "align": "center",
+            "maxLines": 2,
+            "transition": {
+              "type": "slide",
+              "direction": "up",
+              "durationMs": 260,
+              "curve": "easeOutCubic",
+              "offset": 0.25
+            },
+            "fontFamily": { "bind": "state.motto.fontFamily" },
+            "fontSize": { "bind": "state.motto.fontSize" },
+            "visibleIf": { "path": "state.motto.empty", "equals": false }
+          },
+          {
+            "type": "text",
+            "text": "点击写下你的座右铭",
+            "size": "small",
+            "tone": "secondary",
+            "align": "center",
+            "transition": {
+              "type": "slide",
+              "direction": "up",
+              "durationMs": 260,
+              "curve": "easeOutCubic",
+              "offset": 0.25
+            },
+            "visibleIf": { "path": "state.motto.empty", "equals": true }
+          }
+        ]
+      },
+      {
+        "type": "column",
+        "flex": 1,
+        "justify": "center",
+        "align": "stretch",
+        "gap": "xs",
+        "visibleIf": { "path": "env.compact", "equals": true },
+        "children": [
+          {
+            "type": "row",
+            "align": "center",
+            "gap": "sm",
+            "visibleIf": { "path": "state.motto.empty", "equals": false },
+            "children": [
+              {
+                "type": "text",
+                "text": { "bind": "state.motto.text" },
+                "size": "title",
+                "weight": "medium",
+                "align": "center",
+                "maxLines": 2,
+                "transition": {
+                  "type": "slide",
+                  "direction": "up",
+                  "durationMs": 260,
+                  "curve": "easeOutCubic",
+                  "offset": 0.25
+                },
+                "fontFamily": { "bind": "state.motto.fontFamily" },
+                "fontSize": { "bind": "state.motto.fontSize" },
+                "flex": 1
+              },
+              {
+                "type": "button",
+                "label": "",
+                "icon": "edit",
+                "tooltip": "编辑座右铭",
+                "variant": "text",
+                "size": "xs",
+                "onTap": { "action": "dashboard.open_settings" }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "点击写下你的座右铭",
+            "size": "small",
+            "tone": "secondary",
+            "align": "center",
+            "transition": {
+              "type": "slide",
+              "direction": "up",
+              "durationMs": 260,
+              "curve": "easeOutCubic",
+              "offset": 0.25
+            },
+            "visibleIf": { "path": "state.motto.empty", "equals": true }
+          }
+        ]
+      }
+    ]
+  }
+}

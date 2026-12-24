@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "com.dobuilder.motto",
   "name": "座右铭",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "在首页卡片轮播多条座右铭。",
   "minAppVersion": "1.2.0",
   "uiKind": "declarative",
@@ -12,8 +12,24 @@
     "platforms": []
   },
   "ui": "ui.json",
-  "uses": ["motto.load", "motto.save", "ui.close"],
+  "uses": ["motto.load", "motto.save", "motto.status", "ui.close"],
   "dashboard": {
-    "contributionId": "motto"
+    "contributionId": "motto",
+    "panels": [
+      {
+        "id": "motto",
+        "title": "座右铭",
+        "description": "展示自己写下的话，多条时按间隔自动滚动切换，点击卡片即可修改。",
+        "icon": "quote",
+        "priority": 30,
+        "display": "dsl",
+        "card": "card.json",
+        "settings": "ui.json",
+        "tick": {
+          "action": "motto.status",
+          "intervalSeconds": 1
+        }
+      }
+    ]
   }
 }
