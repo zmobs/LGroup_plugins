@@ -53,6 +53,24 @@ function contrast(a, b) {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
+// 卡片底色是半透明强调色，实际观感 = 它与宿主 surface 叠加后的颜色。
+function effectiveBackground(background, surface) {
+  const value = background.replace('#', '');
+  const rgb = value.substring(0, 6).toUpperCase();
+  if (value.length !== 8) {
+    return rgb;
+  }
+  const alpha = parseInt(value.substring(6, 8), 16) / 255;
+  const base = surface.replace('#', '').substring(0, 6).toUpperCase();
+  const mix = (offset) => {
+    const from = parseInt(base.substring(offset, offset + 2), 16);
+    const to = parseInt(rgb.substring(offset, offset + 2), 16);
+    const channel = Math.round(from + (to - from) * alpha);
+    return (channel < 16 ? '0' : '') + channel.toString(16);
+  };
+  return mix(0) + mix(2) + mix(4);
+}
+
 const cases = [
   { label: '浅色主题 / 宿主 surface #F7F9FF', brightness: 'light', surface: '#F7F9FF' },
   { label: '浅色主题 / 缺少 surface（回落到默认值）', brightness: 'light', surface: null },
@@ -68,14 +86,16 @@ for (const item of cases) {
   }
   const result = await actions.status(params);
   const state = result.state;
-  const ratio = contrast(state.accent, state.background);
+  const surface = item.surface || (item.brightness === 'dark' ? '#101418' : '#F7F9FF');
+  const blended = effectiveBackground(state.background, surface);
+  const ratio = contrast(state.accent, blended);
   const ok = ratio >= 4.5;
   if (!ok) {
     failed = true;
   }
   console.log(
     `${ok ? 'OK  ' : 'FAIL'} ${item.label}\n` +
-      `     底色=${state.background} 前景=${state.accent} 对比度=${ratio.toFixed(2)}:1`,
+      `     底色=${state.background}（叠加后 #${blended}） 前景=${state.accent} 对比度=${ratio.toFixed(2)}:1`,
   );
 }
 

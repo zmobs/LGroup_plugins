@@ -5,8 +5,8 @@
 // 脚本没有定时器，实时刷新全部来自宿主 tick。
 
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
-const DEFAULT_OFF_PEAK = '047857';
-const DEFAULT_PEAK = 'B45309';
+const DEFAULT_OFF_PEAK = '16A34A';
+const DEFAULT_PEAK = 'DC2626';
 const STORAGE_COLORS = 'colors';
 const STORAGE_HOLIDAYS = 'holidays';
 
@@ -48,6 +48,12 @@ function normalizeHex(value) {
   }
   const text = value.trim().replace(/^#/, '').toUpperCase();
   return /^[0-9A-F]{6}$/.test(text) ? text : null;
+}
+
+/** 0..1 的透明度写成两位十六进制，拼进 `#RRGGBBAA`。 */
+function hexAlpha(ratio) {
+  const value = Math.round(Math.max(0, Math.min(1, ratio)) * 255);
+  return (value < 16 ? '0' : '') + value.toString(16).toUpperCase();
 }
 
 /** 把 hex 按比例混向目标色；amount 为 0..1。 */
@@ -316,14 +322,18 @@ function buildState(ms, ranges, colors, brightness, surface) {
   const elapsed = Math.min(Math.max(ms - previousAt, 0), span);
   const accent = peak ? colors.peakColor : colors.offPeakColor;
   const dark = brightness === 'dark';
-  // 卡片底色 = 宿主真实表面 + 少量强调色。
+  // 卡片底色 = 一层半透明强调色，直接叠在宿主真实的卡片表面上。
   //
-  // 以前这里假定底色是纯白（浅色）/ #16181D（深色），再把强调色混到 88%
-  // 纯白，得到一块接近纯白的淡色——和宿主真正的表面不是同一个色系，
-  // 卡片在浅色主题里显得又白又突兀。现在直接用宿主给的表面色做底。
+  // 之前是把强调色按 10% / 22% 混进不透明的表面色再整块铺上去，等于用
+  // 一层"假底色"盖住卡片：既不透出宿主的圆角、边框和阴影，颜色也被冲得
+  // 又白又灰。现在输出 `#RRGGBBAA`，让红色/绿色以半透明的方式渗出，
+  // 像一层有质感的玻璃膜，明暗主题各自取合适的浓度。
   const base = normalizeHex(surface) || (dark ? '101418' : 'F7F9FF');
-  const background = mixHex(base, accent, dark ? 0.22 : 0.1);
-  const readable = readableAccent(accent, background, dark);
+  const tintRatio = dark ? 0.3 : 0.22;
+  // 半透明色叠在 base 上的实际观感，用来算文字对比度。
+  const tinted = mixHex(base, accent, tintRatio);
+  const readable = readableAccent(accent, tinted, dark);
+  const background = accent + hexAlpha(tintRatio);
   return {
     isPeak: peak,
     tone: peak ? 'warning' : 'success',
@@ -495,7 +505,7 @@ globalThis.pluginActions = {
       return {
         ok: false,
         code: 'invalid_color',
-        message: '颜色必须是 6 位十六进制，例如 047857'
+        message: '颜色必须是 6 位十六进制，例如 16A34A'
       };
     }
     const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';

@@ -11,7 +11,7 @@
     "children": [
       {
         "type": "text",
-        "text": "空闲与高峰各用一种强调色，卡片标题、倒计时与图标都会跟着变色，并自动适配明暗主题、保证文字可读性。填 6 位十六进制（如 047857）。",
+        "text": "空闲与高峰各用一种强调色：卡片会覆盖一层同色半透明的质感底色，标题、倒计时与图标跟着变色，并自动适配明暗主题、保证文字可读性。填 6 位十六进制（如 16A34A 绿 / DC2626 红）。",
         "tone": "secondary",
         "size": "small"
       },
@@ -27,14 +27,14 @@
                 "type": "textField",
                 "bind": "form.offPeakColor",
                 "label": "空闲时段颜色（RRGGBB）",
-                "placeholder": "047857",
+                "placeholder": "16A34A",
                 "maxLength": 7
               },
               {
                 "type": "textField",
                 "bind": "form.peakColor",
                 "label": "高峰时段颜色（RRGGBB）",
-                "placeholder": "B45309",
+                "placeholder": "DC2626",
                 "maxLength": 7
               }
             ]
