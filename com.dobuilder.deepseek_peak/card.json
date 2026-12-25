@@ -2,36 +2,81 @@
   "schemaVersion": 1,
   "root": {
     "type": "column",
-    "gap": "sm",
+    "gap": "xs",
     "justify": "center",
     "align": "stretch",
     "padding": "sm",
     "background": { "bind": "state.background" },
     "children": [
       {
+        "type": "text",
+        "text": { "bind": "state.panel.title" },
+        "size": "small",
+        "weight": "bold",
+        "tone": "secondary",
+        "maxLines": 1
+      },
+      {
+        "type": "column",
+        "gap": "xs",
+        "align": "stretch",
+        "visibleIf": { "path": "env.compact", "equals": true },
+        "children": [
+          {
+            "type": "row",
+            "justify": "spaceBetween",
+            "align": "center",
+            "children": [
+              {
+                "type": "status",
+                "text": { "bind": "state.headline" },
+                "tone": { "bind": "state.tone" },
+                "icon": { "bind": "state.icon" },
+                "color": { "bind": "state.accent" },
+                "transition": "fade"
+              },
+              {
+                "type": "text",
+                "text": { "bind": "state.switchAt", "format": "countdown" },
+                "size": "title",
+                "weight": "bold",
+                "maxLines": 1,
+                "color": { "bind": "state.accent" }
+              }
+            ]
+          },
+          {
+            "type": "progress",
+            "value": { "bind": "state.progress" },
+            "tone": { "bind": "state.tone" },
+            "color": { "bind": "state.accent" },
+            "thickness": 5
+          },
+          {
+            "type": "text",
+            "text": { "bind": "state.detail" },
+            "size": "small",
+            "tone": "secondary",
+            "maxLines": 1
+          }
+        ]
+      },
+      {
         "type": "status",
         "text": { "bind": "state.headline" },
         "tone": { "bind": "state.tone" },
         "icon": { "bind": "state.icon" },
         "color": { "bind": "state.accent" },
-        "transition": "fade"
+        "transition": "fade",
+        "visibleIf": { "path": "env.compact", "equals": false }
       },
       {
         "type": "progress",
         "value": { "bind": "state.progress" },
         "tone": { "bind": "state.tone" },
         "color": { "bind": "state.accent" },
-        "thickness": 5
-      },
-      {
-        "type": "text",
-        "text": { "bind": "state.switchAt", "format": "countdown" },
-        "size": "title",
-        "weight": "bold",
-        "align": "center",
-        "maxLines": 1,
-        "color": { "bind": "state.accent" },
-        "visibleIf": { "path": "env.compact", "equals": true }
+        "thickness": 5,
+        "visibleIf": { "path": "env.compact", "equals": false }
       },
       {
         "type": "row",
