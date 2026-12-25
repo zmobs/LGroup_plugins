@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "com.dobuilder.deepseek_peak",
   "name": "DeepSeek 时段",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "在「数据大盘」里显示 DeepSeek 当前处于高峰还是空闲（优惠）时段，倒计时到下一次切换。高峰用红色、空闲用绿色，卡片覆盖一层同色半透明质感底色，两种颜色都可自定义。",
   "minAppVersion": "1.0.0",
   "uiKind": "declarative",

@@ -6,6 +6,15 @@
     "justify": "center",
     "children": [
       {
+        "type": "text",
+        "text": { "bind": "state.panel.title" },
+        "size": "small",
+        "weight": "bold",
+        "tone": "secondary",
+        "maxLines": 1,
+        "visibleIf": { "path": "env.compact", "equals": true }
+      },
+      {
         "type": "row",
         "align": "center",
         "children": [

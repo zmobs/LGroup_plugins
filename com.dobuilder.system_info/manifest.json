@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "com.dobuilder.system_info",
   "name": "系统信息",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "在「数据大盘」里展示本机 CPU、GPU 与内存占用，默认每 5 秒刷新一次，可自行调整间隔。",
   "minAppVersion": "1.0.0",
   "uiKind": "declarative",

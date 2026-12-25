@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "com.dobuilder.motto",
   "name": "座右铭",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "在首页卡片轮播多条座右铭。",
   "minAppVersion": "1.2.0",
   "uiKind": "declarative",

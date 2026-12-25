@@ -86,6 +86,31 @@
           {
             "type": "row",
             "align": "center",
+            "gap": "xs",
+            "children": [
+              {
+                "type": "text",
+                "text": { "bind": "state.panel.title" },
+                "size": "small",
+                "weight": "bold",
+                "tone": "secondary",
+                "maxLines": 1,
+                "flex": 1
+              },
+              {
+                "type": "button",
+                "label": "",
+                "icon": "edit",
+                "tooltip": "编辑座右铭",
+                "variant": "text",
+                "size": "xs",
+                "onTap": { "action": "dashboard.open_settings" }
+              }
+            ]
+          },
+          {
+            "type": "row",
+            "align": "center",
             "gap": "sm",
             "visibleIf": { "path": "state.motto.empty", "equals": false },
             "children": [
@@ -106,15 +131,6 @@
                 "fontFamily": { "bind": "state.motto.fontFamily" },
                 "fontSize": { "bind": "state.motto.fontSize" },
                 "flex": 1
-              },
-              {
-                "type": "button",
-                "label": "",
-                "icon": "edit",
-                "tooltip": "编辑座右铭",
-                "variant": "text",
-                "size": "xs",
-                "onTap": { "action": "dashboard.open_settings" }
               }
             ]
           },

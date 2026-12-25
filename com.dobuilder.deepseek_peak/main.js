@@ -334,6 +334,11 @@ function buildState(ms, ranges, colors, brightness, surface) {
   const tinted = mixHex(base, accent, tintRatio);
   const readable = readableAccent(accent, tinted, dark);
   const background = accent + hexAlpha(tintRatio);
+  const headline = peak ? '高峰时段' : '空闲时段';
+  const detail = peak
+    ? '当前按高峰价格计费。'
+    : '当前是空闲时段，价格为高峰的一半。';
+  const switchText = '切换于 ' + formatBeijing(switchAt);
   return {
     isPeak: peak,
     tone: peak ? 'warning' : 'success',
@@ -341,11 +346,13 @@ function buildState(ms, ranges, colors, brightness, surface) {
     accent: '#' + readable,
     background: '#' + background,
     progress: Math.round((elapsed / span) * 1000) / 1000,
-    headline: peak ? '高峰时段' : '空闲时段',
-    detail: peak ? '当前按高峰价格计费。' : '当前是空闲时段，价格为高峰的一半。',
+    headline: headline,
+    detail: detail,
     remainingLabel: peak ? '距离进入空闲时段' : '距离进入高峰时段',
     switchAt: switchAt,
-    switchText: '切换于 ' + formatBeijing(switchAt)
+    switchText: switchText,
+    // 悬停提示：比卡片正文更完整的动态说明，避免紧凑态截断信息。
+    tooltip: headline + '\n' + detail + '\n' + switchText
   };
 }
 

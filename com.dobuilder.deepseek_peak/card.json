@@ -7,14 +7,32 @@
     "align": "stretch",
     "padding": "sm",
     "background": { "bind": "state.background" },
+    "tooltip": { "bind": "state.tooltip" },
     "children": [
       {
-        "type": "text",
-        "text": { "bind": "state.panel.title" },
-        "size": "small",
-        "weight": "bold",
-        "tone": "secondary",
-        "maxLines": 1
+        "type": "row",
+        "align": "center",
+        "gap": "xs",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.panel.title" },
+            "size": "small",
+            "weight": "bold",
+            "tone": "secondary",
+            "maxLines": 1,
+            "flex": 1
+          },
+          {
+            "type": "button",
+            "label": "",
+            "icon": "settings",
+            "tooltip": "DeepSeek 时段设置",
+            "variant": "text",
+            "size": "xs",
+            "onTap": { "action": "dashboard.open_settings" }
+          }
+        ]
       },
       {
         "type": "column",
