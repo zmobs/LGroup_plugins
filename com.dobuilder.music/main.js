@@ -604,6 +604,23 @@ globalThis.pluginActions = {
     };
   },
 
+  async archive_legacy() {
+    var archived = await callHost('library.music.archive_legacy', {});
+    if (!archived.ok) {
+      return { ok: false, message: archived.message || '归档旧曲库失败' };
+    }
+    var archivedState = archived.state || {};
+    if (archivedState.archived !== true) {
+      return { toast: '没有可归档的旧曲库' };
+    }
+    return {
+      toast:
+        '已归档旧曲库（' +
+        String(archivedState.archivedName || 'music_data.archived') +
+        '），资料库曲目不受影响'
+    };
+  },
+
   async play_track(params) {
     var uri = params && typeof params.uri === 'string' ? params.uri : '';
     if (!uri) {
@@ -969,6 +986,16 @@ globalThis.pluginUi = {
               actionLabel: '开始迁移'
             },
             onTap: ui.action('migrate_legacy')
+          }),
+          ui.button({
+            label: '归档旧曲库',
+            variant: 'text',
+            confirm: {
+              title: '归档旧曲库',
+              message: '确认旧曲库曲目已全部迁入资料库后，把 music_data 改名为归档目录；未迁移的曲目会被拒绝归档。',
+              actionLabel: '归档'
+            },
+            onTap: ui.action('archive_legacy')
           })
         ])
       ]),
