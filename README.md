@@ -12,6 +12,7 @@ lg-plugin/
   com.dobuilder.hosts/
   com.dobuilder.keyboard_music/
   com.dobuilder.motto/
+  com.dobuilder.music/
   com.dobuilder.network/
   com.dobuilder.opencode/
   com.dobuilder.qr_code/

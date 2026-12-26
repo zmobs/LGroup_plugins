@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.music",
+  "name": "音乐",
+  "version": "1.0.0",
+  "description": "基于资料库音频条目的音乐播放器：曲目与歌单归资料库托管，支持播放控制、标签歌词与封面展示、NCM 自动解密导入。",
+  "minAppVersion": "1.2.0",
+  "kind": "ui",
+  "render": "script",
+  "uiKind": "script",
+  "compatibility": {
+    "roles": ["primary"],
+    "platforms": []
+  },
+  "runtime": {
+    "entry": "main.js"
+  },
+  "permissions": ["library", "files", "storage", "audio.output"],
+  "uses": [
+    "library.items.list",
+    "library.item.import",
+    "library.item.delete",
+    "library.item.metadata",
+    "library.music.migrate",
+    "audio.playback.play",
+    "audio.playback.status",
+    "audio.playback.toggle",
+    "audio.playback.stop",
+    "audio.playback.seek",
+    "audio.playback.set_volume",
+    "audio.playback.next",
+    "audio.playback.previous",
+    "audio.playback.cycle_play_mode",
+    "ui.pick_file"
+  ],
+  "actions": [
+    "refresh",
+    "load_more",
+    "resume_last",
+    "import_audio",
+    "migrate_legacy",
+    "play_track",
+    "play_all",
+    "play_playlist",
+    "toggle_play",
+    "stop_play",
+    "next_track",
+    "previous_track",
+    "cycle_play_mode",
+    "seek_forward",
+    "seek_backward",
+    "volume_up",
+    "volume_down",
+    "create_playlist",
+    "select_playlist",
+    "delete_playlist",
+    "add_to_playlist",
+    "remove_from_playlist",
+    "remove_track",
+    "handle_playback_event"
+  ]
+}
