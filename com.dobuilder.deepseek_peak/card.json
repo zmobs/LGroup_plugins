@@ -56,10 +56,30 @@
               {
                 "type": "text",
                 "text": { "bind": "state.switchAt", "format": "countdown" },
+                "size": "small",
+                "weight": "bold",
+                "maxLines": 1,
+                "color": { "bind": "state.accent" },
+                "visibleIf": {
+                  "all": [
+                    { "path": "env.width", "exists": true },
+                    { "path": "env.width", "lt": 200 }
+                  ]
+                }
+              },
+              {
+                "type": "text",
+                "text": { "bind": "state.switchAt", "format": "countdown" },
                 "size": "title",
                 "weight": "bold",
                 "maxLines": 1,
-                "color": { "bind": "state.accent" }
+                "color": { "bind": "state.accent" },
+                "visibleIf": {
+                  "any": [
+                    { "path": "env.width", "exists": false },
+                    { "path": "env.width", "gte": 200 }
+                  ]
+                }
               }
             ]
           },
@@ -75,7 +95,18 @@
             "text": { "bind": "state.detail" },
             "size": "small",
             "tone": "secondary",
-            "maxLines": 1
+            "maxLines": 1,
+            "visibleIf": {
+              "any": [
+                { "path": "env.width", "exists": false },
+                {
+                  "all": [
+                    { "path": "env.width", "gte": 250 },
+                    { "path": "env.height", "gte": 110 }
+                  ]
+                }
+              ]
+            }
           }
         ]
       },
@@ -106,7 +137,8 @@
             "type": "text",
             "text": { "bind": "state.remainingLabel" },
             "size": "small",
-            "tone": "secondary"
+            "tone": "secondary",
+            "maxLines": 1
           },
           {
             "type": "text",
@@ -124,7 +156,17 @@
         "size": "small",
         "tone": "secondary",
         "maxLines": 1,
-        "visibleIf": { "path": "env.compact", "equals": false }
+        "visibleIf": {
+          "all": [
+            { "path": "env.compact", "equals": false },
+            {
+              "any": [
+                { "path": "env.width", "exists": false },
+                { "path": "env.width", "gte": 250 }
+              ]
+            }
+          ]
+        }
       },
       {
         "type": "text",

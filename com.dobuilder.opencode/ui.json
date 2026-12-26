@@ -11,7 +11,7 @@
       {
         "type": "section",
         "title": "额度",
-        "description": "填入 OpenCode Go 订阅的 API Key 后，可在「数据大盘」里添加 5 小时、每周、每月与汇总额度面板。Key 会使用本机凭据保护后保存。",
+        "description": "填入 OpenCode Go 订阅的 API Key 后，可在「千里眼」里添加 5 小时、每周、每月与汇总额度面板。Key 会使用本机凭据保护后保存。",
         "children": [
           {
             "type": "textField",
