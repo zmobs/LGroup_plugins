@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dqq.server_manager",
+  "name": "服务",
+  "version": "2.0.0",
+  "description": "通过 SSH 管理远端 server-manager 托管的 Go + SQLite 应用；服务器连接与私钥保存在个人数据（保险箱）。",
+  "minAppVersion": "1.2.0",
+  "uiKind": "script",
+  "permissions": ["vault", "files"],
+  "compatibility": {
+    "roles": ["primary"],
+    "platforms": ["windows", "macos", "linux"]
+  },
+  "runtime": {
+    "entry": "main.js"
+  },
+  "uses": [
+    "ui.pick_file",
+    "ui.set_form",
+    "vault.status",
+    "vault.entries.list",
+    "vault.entry.get",
+    "vault.entry.save",
+    "vault.entry.delete",
+    "server_manager.config.get",
+    "server_manager.config.set",
+    "server_manager.identity.import",
+    "server_manager.ping",
+    "server_manager.env",
+    "server_manager.apps.list",
+    "server_manager.apps.show",
+    "server_manager.apps.deploy",
+    "server_manager.apps.start",
+    "server_manager.apps.stop",
+    "server_manager.apps.restart",
+    "server_manager.apps.rollback",
+    "server_manager.apps.logs",
+    "server_manager.apps.health"
+  ],
+  "actions": [
+    "refresh",
+    "select_server",
+    "edit_server",
+    "import_key",
+    "save_server",
+    "delete_server",
+    "ping_server",
+    "refresh_apps",
+    "deploy_app",
+    "lifecycle",
+    "show_logs",
+    "health_app"
+  ]
+}
