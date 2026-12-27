@@ -9,28 +9,13 @@ const DEFAULT_OFF_PEAK = '16A34A';
 const DEFAULT_PEAK = 'DC2626';
 const STORAGE_COLORS = 'colors';
 const STORAGE_HOLIDAYS = 'holidays';
+const WORKDAY_POINT_ID = 'builtin.workday.calendar';
 
 // 官方规则：北京时间周一至周五（不含中国法定节假日）9:00 - 12:00、
 // 14:00 - 18:00 为高峰；其余时段（含周末与法定节假日全天）为空闲，价格减半。
 const PEAK_WINDOWS = [
   [9 * 60, 12 * 60],
   [14 * 60, 18 * 60]
-];
-
-// 内置 2024 - 2027 年放假安排，格式 `MMDD` 或 `MMDD-MMDD`。
-// 调休上班日不单独记录：补班日一定落在周末，而周末全天按空闲计费。
-const BUILTIN_HOLIDAYS = {
-  2024: ['0101', '0210-0217', '0404-0406', '0501-0505', '0610', '0915-0917', '1001-1007'],
-  2025: ['0101', '0128-0204', '0404-0406', '0501-0505', '0531-0602', '1001-1008'],
-  2026: ['0101-0103', '0215-0223', '0404-0406', '0501-0505', '0619-0621', '0925-0927', '1001-1007'],
-  2027: ['0101-0103', '0205-0213', '0403-0405', '0501-0505', '0609', '0915', '1001-1007']
-};
-
-const HOLIDAY_SOURCES = [
-  'https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master',
-  'https://gcore.jsdelivr.net/gh/NateScarlet/holiday-cn@master',
-  'https://fastly.jsdelivr.net/gh/NateScarlet/holiday-cn@master',
-  'https://ghproxy.net/https://raw.githubusercontent.com/NateScarlet/holiday-cn/master'
 ];
 
 function pad2(value) {
@@ -103,35 +88,107 @@ function readableAccent(accent, background, dark) {
   return target;
 }
 
-/** 内置安排打底，叠加存储里在线补到的年份（同一年份以存储为准）。 */
-function mergeHolidays(stored) {
-  const merged = {};
-  const keys = Object.keys(BUILTIN_HOLIDAYS);
-  for (let i = 0; i < keys.length; i += 1) {
-    merged[keys[i]] = BUILTIN_HOLIDAYS[keys[i]].slice();
+/** 把 `holidays` 的 `yyyy-MM-dd` 日期集合压成年份 -> `MMDD`/`MMDD-MMDD` 区间。 */
+function rangesFromDates(holidays) {
+  const byYear = {};
+  if (!Array.isArray(holidays)) {
+    return byYear;
   }
-  if (stored && typeof stored === 'object') {
-    const years = Object.keys(stored);
-    for (let i = 0; i < years.length; i += 1) {
-      const year = years[i];
-      const value = stored[year];
-      if (Array.isArray(value) && value.length > 0) {
-        merged[year] = value.filter(function (item) {
-          return typeof item === 'string' && item.trim().length > 0;
+  const days = [];
+  for (let i = 0; i < holidays.length; i += 1) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(holidays[i]));
+    if (!match) {
+      continue;
+    }
+    days.push({
+      year: match[1],
+      key: match[2] + match[3],
+      time: Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    });
+  }
+  days.sort(function (a, b) {
+    return a.time - b.time;
+  });
+  if (days.length === 0) {
+    return byYear;
+  }
+  const dayMs = 24 * 60 * 60 * 1000;
+  let start = days[0];
+  let end = days[0];
+  const pushRange = function (rangeStart, rangeEnd) {
+    const year = rangeStart.year;
+    if (!byYear[year]) {
+      byYear[year] = [];
+    }
+    byYear[year].push(
+      rangeStart.key === rangeEnd.key
+        ? rangeStart.key
+        : rangeStart.key + '-' + rangeEnd.key
+    );
+  };
+  for (let i = 1; i < days.length; i += 1) {
+    const day = days[i];
+    if (day.year === end.year && day.time - end.time === dayMs) {
+      end = day;
+      continue;
+    }
+    pushRange(start, end);
+    start = day;
+    end = day;
+  }
+  pushRange(start, end);
+  return byYear;
+}
+
+function normalizeStoredHolidays(stored) {
+  const merged = {};
+  if (!stored || typeof stored !== 'object') {
+    return merged;
+  }
+  const years = Object.keys(stored);
+  for (let i = 0; i < years.length; i += 1) {
+    const year = years[i];
+    const value = stored[year];
+    if (Array.isArray(value) && value.length > 0) {
+      merged[year] = value.filter(function (item) {
+        return typeof item === 'string' && item.trim().length > 0;
+      });
+    } else if (typeof value === 'string' && value.trim().length > 0) {
+      merged[year] = value
+        .split(',')
+        .map(function (item) {
+          return item.trim();
+        })
+        .filter(function (item) {
+          return item.length > 0;
         });
-      } else if (typeof value === 'string' && value.trim().length > 0) {
-        merged[year] = value
-          .split(',')
-          .map(function (item) {
-            return item.trim();
-          })
-          .filter(function (item) {
-            return item.length > 0;
-          });
-      }
     }
   }
   return merged;
+}
+
+/** 从千里眼「法定工作日」观测点取数据；失败返回 null。 */
+async function fetchHolidayPoint(options) {
+  try {
+    const payload = await plugin.vision.get(
+      WORKDAY_POINT_ID,
+      options || {}
+    );
+    const data = payload && payload.data;
+    const ranges = data ? rangesFromDates(data.holidays) : null;
+    if (!ranges || Object.keys(ranges).length === 0) {
+      return null;
+    }
+    return {
+      ranges: ranges,
+      coverageEnd: typeof data.coverageEnd === 'string' ? data.coverageEnd : '',
+      version: typeof data.version === 'string' ? data.version : '',
+      freshness: payload.freshness || 'fresh',
+      stale: !!payload.stale
+    };
+  } catch (error) {
+    return null;
+  }
 }
 
 function isHoliday(year, month, day, ranges) {
@@ -279,17 +336,23 @@ function formatBeijing(ms) {
 
 function holidaySummary(ranges) {
   const years = Object.keys(ranges).sort();
+  if (years.length === 0) {
+    return '尚未取得法定节假日数据（依赖千里眼「法定工作日」观测点）。';
+  }
   return '已收录 ' + years.join('、') + ' 年的法定节假日安排。';
 }
 
 function holidayHint(state) {
   if (state.updating) {
-    return '正在获取最新安排…';
+    return '正在刷新千里眼「法定工作日」观测点…';
   }
   if (state.error) {
     return state.error;
   }
-  return '新年份的安排公布后可以在这里补一次，失败时继续用内置数据。';
+  if (state.coverageEnd) {
+    return '数据来自千里眼「法定工作日」观测点，覆盖至 ' + state.coverageEnd + '。';
+  }
+  return '数据来自千里眼「法定工作日」观测点；缺少数据时请先在千里眼刷新该观测点。';
 }
 
 async function readColors() {
@@ -301,8 +364,16 @@ async function readColors() {
   };
 }
 
-async function readHolidays() {
-  return mergeHolidays(await plugin.storage.get(STORAGE_HOLIDAYS));
+/** 读取节假日：优先千里眼观测点，失败时退回上次成功缓存。 */
+async function readHolidays(options) {
+  const live = await fetchHolidayPoint(options);
+  if (live) {
+    return live;
+  }
+  const stored = normalizeStoredHolidays(
+    await plugin.storage.get(STORAGE_HOLIDAYS)
+  );
+  return { ranges: stored, coverageEnd: '', version: '', missing: true };
 }
 
 /** 宿主表面色：优先用宿主给的真实 surface，缺失时回落到 Material 3 默认值。 */
@@ -356,115 +427,34 @@ function buildState(ms, ranges, colors, brightness, surface) {
   };
 }
 
-async function buildSettingsState(colors, ranges, extra, brightness, surface) {
-  const state = buildState(Date.now(), ranges, colors, brightness, surface);
-  state.holidaySummary = holidaySummary(ranges);
-  state.holidayHint = holidayHint(extra || {});
+async function buildSettingsState(colors, holiday, extra, brightness, surface) {
+  const state = buildState(
+    Date.now(),
+    holiday.ranges,
+    colors,
+    brightness,
+    surface
+  );
+  state.holidaySummary = holidaySummary(holiday.ranges);
+  state.holidayHint = holidayHint(
+    Object.assign({ coverageEnd: holiday.coverageEnd }, extra || {})
+  );
   return state;
 }
 
-/** 把 holiday-cn 的年度 JSON 压成 `MMDD-MMDD` 区间列表。 */
-function parseHolidayRanges(body) {
-  let decoded;
-  try {
-    decoded = JSON.parse(body);
-  } catch (error) {
-    return null;
-  }
-  if (!decoded || !Array.isArray(decoded.days)) {
-    return null;
-  }
-  const days = [];
-  for (let i = 0; i < decoded.days.length; i += 1) {
-    const item = decoded.days[i];
-    if (!item || item.isOffDay !== true || typeof item.date !== 'string') {
-      continue;
-    }
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(item.date);
-    if (match) {
-      days.push({
-        key: match[2] + match[3],
-        time: Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
-      });
-    }
-  }
-  if (days.length === 0) {
-    return null;
-  }
-  days.sort(function (a, b) {
-    return a.time - b.time;
-  });
-  const dayMs = 24 * 60 * 60 * 1000;
-  const ranges = [];
-  let start = days[0];
-  let end = days[0];
-  for (let i = 1; i < days.length; i += 1) {
-    const day = days[i];
-    if (day.time - end.time === dayMs) {
-      end = day;
-      continue;
-    }
-    ranges.push(start.key === end.key ? start.key : start.key + '-' + end.key);
-    start = day;
-    end = day;
-  }
-  ranges.push(start.key === end.key ? start.key : start.key + '-' + end.key);
-  return ranges;
-}
-
-async function fetchYear(year) {
-  for (let i = 0; i < HOLIDAY_SOURCES.length; i += 1) {
-    try {
-      const response = await plugin.network.get(
-        HOLIDAY_SOURCES[i] + '/' + year + '.json'
-      );
-      if (!response || response.status !== 200) {
-        continue;
-      }
-      const ranges = parseHolidayRanges(response.body);
-      if (ranges && ranges.length > 0) {
-        return ranges;
-      }
-    } catch (error) {
-      // 单个来源失败（超时/证书/断网）只换下一个来源。
-    }
-  }
-  return null;
-}
-
+/** 刷新千里眼「法定工作日」观测点并缓存结果；依赖不可用时沿用已缓存数据。 */
 async function updateHolidays() {
-  const ranges = await readHolidays();
-  const now = beijingFields(Date.now());
-  const wanted = [now.year, now.year + 1];
-  const missing = wanted.filter(function (year) {
-    return !ranges[String(year)];
-  });
-  if (missing.length === 0) {
-    return { missing: [], saved: {} };
+  const live = await fetchHolidayPoint({ refresh: true });
+  if (live) {
+    await plugin.storage.set(STORAGE_HOLIDAYS, live.ranges);
+    return { updated: true, holiday: live };
   }
-  const saved = {};
-  for (let i = 0; i < missing.length; i += 1) {
-    const year = missing[i];
-    const fetched = await fetchYear(year);
-    if (fetched) {
-      saved[String(year)] = fetched;
-      ranges[String(year)] = fetched;
-    }
-  }
-  if (Object.keys(saved).length > 0) {
-    const stored = (await plugin.storage.get(STORAGE_HOLIDAYS)) || {};
-    const merged = {};
-    const keys = Object.keys(stored);
-    for (let i = 0; i < keys.length; i += 1) {
-      merged[keys[i]] = stored[keys[i]];
-    }
-    const years = Object.keys(saved);
-    for (let i = 0; i < years.length; i += 1) {
-      merged[years[i]] = saved[years[i]];
-    }
-    await plugin.storage.set(STORAGE_HOLIDAYS, merged);
-  }
-  return { missing: missing, saved: saved };
+  const holiday = await readHolidays();
+  return {
+    updated: false,
+    holiday: holiday,
+    missing: !Object.keys(holiday.ranges).length
+  };
 }
 
 globalThis.pluginActions = {
@@ -475,10 +465,11 @@ globalThis.pluginActions = {
       params && typeof params.at === 'number' ? params.at : Date.now();
     const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
     const surface = readSurface(params, brightness === 'dark');
+    const holiday = await readHolidays();
     return {
       state: buildState(
         now,
-        await readHolidays(),
+        holiday.ranges,
         await readColors(),
         brightness,
         surface
@@ -491,12 +482,15 @@ globalThis.pluginActions = {
     const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
     const surface = readSurface(params, brightness === 'dark');
     const colors = await readColors();
-    const ranges = await readHolidays();
+    const holiday = await readHolidays();
+    const extra = holiday.missing
+      ? { error: '依赖千里眼「法定工作日」观测点，暂未取到数据' }
+      : undefined;
     return {
       state: await buildSettingsState(
         colors,
-        ranges,
-        undefined,
+        holiday,
+        extra,
         brightness,
         surface
       ),
@@ -519,37 +513,32 @@ globalThis.pluginActions = {
     const surface = readSurface(params, brightness === 'dark');
     const colors = { offPeakColor: offPeak, peakColor: peak };
     await plugin.storage.set(STORAGE_COLORS, colors);
-    const ranges = await readHolidays();
+    const holiday = await readHolidays();
     return {
-      state: buildState(Date.now(), ranges, colors, brightness, surface),
+      state: buildState(Date.now(), holiday.ranges, colors, brightness, surface),
       form: { offPeakColor: offPeak, peakColor: peak },
       toast: '配色已保存'
     };
   },
 
-  /** 在线补齐当年与次年的放假安排；拿不到就继续用内置数据。 */
+  /** 刷新千里眼「法定工作日」观测点；取不到时继续用上次缓存。 */
   async 'holidays.update'(params) {
     const brightness = params && params.brightness === 'dark' ? 'dark' : 'light';
     const surface = readSurface(params, brightness === 'dark');
     const result = await updateHolidays();
-    const ranges = await readHolidays();
     const colors = await readColors();
     const extra = { updating: false };
-    if (result.missing.length > 0 && Object.keys(result.saved).length === 0) {
-      extra.error = '没能获取最新安排，继续使用内置数据';
+    if (!result.updated) {
+      extra.error = '没能刷新千里眼「法定工作日」观测点，继续使用上次缓存';
     }
     return {
       ok: extra.error ? false : true,
       code: extra.error ? 'holidays_unavailable' : null,
       message: extra.error || null,
-      toast: extra.error
-        ? extra.error
-        : Object.keys(result.saved).length > 0
-          ? '节假日数据已更新'
-          : '节假日数据已经是最新的',
+      toast: extra.error ? extra.error : '节假日数据已刷新',
       state: await buildSettingsState(
         colors,
-        ranges,
+        result.holiday,
         extra,
         brightness,
         surface
