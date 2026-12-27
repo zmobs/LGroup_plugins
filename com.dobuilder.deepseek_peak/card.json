@@ -164,6 +164,12 @@
                 { "path": "env.width", "exists": false },
                 { "path": "env.width", "gte": 250 }
               ]
+            },
+            {
+              "any": [
+                { "path": "env.height", "exists": false },
+                { "path": "env.height", "gte": 140 }
+              ]
             }
           ]
         }
