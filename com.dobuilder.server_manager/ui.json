@@ -21,6 +21,7 @@
           {
             "type": "row",
             "gap": "md",
+            "visibleIf": { "path": "env.viewportClass", "notEquals": "xs" },
             "children": [
               {
                 "type": "textField",
@@ -40,6 +41,23 @@
                 "flex": 1
               }
             ]
+          },
+          {
+            "type": "textField",
+            "bind": "form.appId",
+            "label": "App ID",
+            "placeholder": "admin",
+            "required": true,
+            "visibleIf": { "path": "env.viewportClass", "equals": "xs" }
+          },
+          {
+            "type": "numberField",
+            "bind": "form.keyVersion",
+            "label": "密钥版本",
+            "min": 1,
+            "max": 1000000,
+            "step": 1,
+            "visibleIf": { "path": "env.viewportClass", "equals": "xs" }
           },
           {
             "type": "textField",
@@ -136,6 +154,7 @@
           {
             "type": "row",
             "gap": "md",
+            "visibleIf": { "path": "env.viewportClass", "notEquals": "xs" },
             "children": [
               {
                 "type": "textField",
@@ -161,6 +180,29 @@
                 "flex": 1
               }
             ]
+          },
+          {
+            "type": "textField",
+            "bind": "form.createId",
+            "label": "应用 id",
+            "placeholder": "billing",
+            "visibleIf": { "path": "env.viewportClass", "equals": "xs" }
+          },
+          {
+            "type": "textField",
+            "bind": "form.createName",
+            "label": "显示名称",
+            "placeholder": "Billing API",
+            "visibleIf": { "path": "env.viewportClass", "equals": "xs" }
+          },
+          {
+            "type": "numberField",
+            "bind": "form.createPort",
+            "label": "端口（0=自动）",
+            "min": 0,
+            "max": 65535,
+            "step": 1,
+            "visibleIf": { "path": "env.viewportClass", "equals": "xs" }
           },
           {
             "type": "row",

@@ -1370,6 +1370,8 @@ globalThis.pluginUi = {
 
   render(ctx) {
     var state = ctx && ctx.state ? ctx.state : {};
+    var env = ctx && ctx.env ? ctx.env : {};
+    var compact = env.viewportClass === 'xs';
     var tracks = Array.isArray(state.tracks) ? state.tracks : [];
     var playlists = Array.isArray(state.playlists) ? state.playlists : [];
     var playback = normalizePlayback(state.playback);
@@ -1425,45 +1427,53 @@ globalThis.pluginUi = {
       ? '同名 .lrc'
       : '';
 
-    return ui.column({ gap: 'lg', padding: 'md' }, [
-      ui.row({ gap: 'md', align: 'center', justify: 'spaceBetween' }, [
-        ui.text({ text: '音乐', size: 'title', weight: 'bold' }),
-        ui.row({ gap: 'sm', align: 'center' }, [
-          ui.button({
-            label: '刷新',
-            variant: 'text',
-            icon: 'refresh',
-            onTap: ui.action('refresh')
-          }),
-          ui.button({
-            label: '导入音频',
-            variant: 'primary',
-            icon: 'add',
-            onTap: ui.action('import_audio')
-          }),
-          ui.button({
-            label: '迁移旧曲库',
-            variant: 'text',
-            icon: 'refresh',
-            confirm: {
-              title: '迁移旧曲库',
-              message: '把旧内置曲库里的音频导入资料库并迁移歌单；原 music_data 文件会保留。',
-              actionLabel: '开始迁移'
-            },
-            onTap: ui.action('migrate_legacy')
-          }),
-          ui.button({
-            label: '归档旧曲库',
-            variant: 'text',
-            confirm: {
-              title: '归档旧曲库',
-              message: '确认旧曲库曲目已全部迁入资料库后，把 music_data 改名为归档目录；未迁移的曲目会被拒绝归档。',
-              actionLabel: '归档'
-            },
-            onTap: ui.action('archive_legacy')
-          })
+    var headerActions = ui.row({ gap: 'sm', align: 'center', wrap: true }, [
+      ui.button({
+        label: '刷新',
+        variant: 'text',
+        icon: 'refresh',
+        onTap: ui.action('refresh')
+      }),
+      ui.button({
+        label: '导入音频',
+        variant: 'primary',
+        icon: 'add',
+        onTap: ui.action('import_audio')
+      }),
+      ui.button({
+        label: '迁移旧曲库',
+        variant: 'text',
+        icon: 'refresh',
+        confirm: {
+          title: '迁移旧曲库',
+          message: '把旧内置曲库里的音频导入资料库并迁移歌单；原 music_data 文件会保留。',
+          actionLabel: '开始迁移'
+        },
+        onTap: ui.action('migrate_legacy')
+      }),
+      ui.button({
+        label: '归档旧曲库',
+        variant: 'text',
+        confirm: {
+          title: '归档旧曲库',
+          message: '确认旧曲库曲目已全部迁入资料库后，把 music_data 改名为归档目录；未迁移的曲目会被拒绝归档。',
+          actionLabel: '归档'
+        },
+        onTap: ui.action('archive_legacy')
+      })
+    ]);
+    var header = compact
+      ? ui.column({ gap: 'sm' }, [
+          ui.text({ text: '音乐', size: 'title', weight: 'bold' }),
+          headerActions
         ])
-      ]),
+      : ui.row({ gap: 'md', align: 'center', justify: 'spaceBetween' }, [
+          ui.text({ text: '音乐', size: 'title', weight: 'bold' }),
+          headerActions
+        ]);
+
+    return ui.column({ gap: 'lg', padding: 'md' }, [
+      header,
       ui.section({ title: '正在播放' }, [
         ui.image({
           src: { bind: 'state.coverUri' },
@@ -1588,7 +1598,7 @@ globalThis.pluginUi = {
                 size: 'small'
               })
             ]),
-            ui.row({ gap: 'xs', align: 'center' }, [
+            ui.row({ gap: 'xs', align: 'center', wrap: true }, [
               ui.button({
                 label: '播放',
                 icon: 'play',
@@ -1656,7 +1666,7 @@ globalThis.pluginUi = {
           emptyText: '还没有歌单；创建后可把曲目加入歌单，或直接播放歌单。',
           item: ui.row({ gap: 'sm', align: 'center', justify: 'spaceBetween' }, [
             ui.text({ text: { bind: 'item.label' }, flex: 1 }),
-            ui.row({ gap: 'xs', align: 'center' }, [
+            ui.row({ gap: 'xs', align: 'center', wrap: true }, [
               ui.button({
                 label: '播放',
                 icon: 'play',

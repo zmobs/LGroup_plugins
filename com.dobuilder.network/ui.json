@@ -181,42 +181,66 @@
             },
             "emptyText": "未发现可用的网络地址。",
             "item": {
-              "type": "row",
+              "type": "column",
               "gap": "sm",
-              "align": "center",
               "children": [
                 {
-                  "type": "text",
-                  "text": {
-                    "bind": "item.name"
-                  },
-                  "weight": "medium"
+                  "type": "row",
+                  "gap": "sm",
+                  "align": "center",
+                  "visibleIf": { "path": "env.viewportClass", "notEquals": "xs" },
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": { "bind": "item.name" },
+                      "weight": "medium"
+                    },
+                    {
+                      "type": "text",
+                      "text": { "bind": "item.address" }
+                    },
+                    {
+                      "type": "text",
+                      "text": { "bind": "item.type" },
+                      "tone": "secondary",
+                      "size": "small"
+                    },
+                    {
+                      "type": "text",
+                      "text": { "bind": "item.loopback" },
+                      "tone": "secondary",
+                      "size": "small",
+                      "visibleIf": {
+                        "path": "item.loopback",
+                        "empty": false
+                      }
+                    }
+                  ]
                 },
                 {
-                  "type": "text",
-                  "text": {
-                    "bind": "item.address"
-                  }
-                },
-                {
-                  "type": "text",
-                  "text": {
-                    "bind": "item.type"
-                  },
-                  "tone": "secondary",
-                  "size": "small"
-                },
-                {
-                  "type": "text",
-                  "text": {
-                    "bind": "item.loopback"
-                  },
-                  "tone": "secondary",
-                  "size": "small",
-                  "visibleIf": {
-                    "path": "item.loopback",
-                    "empty": false
-                  }
+                  "type": "column",
+                  "gap": "xs",
+                  "visibleIf": { "path": "env.viewportClass", "equals": "xs" },
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": { "bind": "item.name" },
+                      "weight": "medium",
+                      "maxLines": 1
+                    },
+                    {
+                      "type": "text",
+                      "text": { "bind": "item.address" },
+                      "maxLines": 1
+                    },
+                    {
+                      "type": "text",
+                      "text": { "bind": "item.type" },
+                      "tone": "secondary",
+                      "size": "small",
+                      "maxLines": 1
+                    }
+                  ]
                 }
               ]
             }

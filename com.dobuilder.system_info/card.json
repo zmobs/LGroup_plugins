@@ -12,7 +12,7 @@
         "weight": "bold",
         "tone": "secondary",
         "maxLines": 1,
-        "visibleIf": { "path": "env.compact", "equals": true }
+        "visibleIf": { "path": "env.sizeClass", "equals": "xs" }
       },
       {
         "type": "row",
@@ -36,7 +36,7 @@
             "onTap": { "action": "dashboard.open_settings" }
           }
         ],
-        "visibleIf": { "path": "env.compact", "equals": false }
+        "visibleIf": { "path": "env.sizeClass", "notEquals": "xs" }
       },
       {
         "type": "text",

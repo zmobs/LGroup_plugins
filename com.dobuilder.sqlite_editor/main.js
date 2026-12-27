@@ -13,6 +13,8 @@ globalThis.pluginUi = {
   render(ctx) {
     const state = ctx.state || {};
     const form = ctx.form || {};
+    const env = ctx.env || {};
+    const compact = env.viewportClass === 'xs';
     const open = state.open === true;
 
     const addDialog = ui.dialog(
@@ -82,40 +84,44 @@ globalThis.pluginUi = {
       ],
     );
 
+    const databaseActions = [
+      ui.button({
+        label: '选择数据库',
+        variant: 'secondary',
+        onTap: ui.action('ui.pick_file', {
+          title: '选择 SQLite 数据库',
+          extensions: ['db', 'sqlite', 'sqlite3'],
+          multiple: false,
+        }),
+      }),
+      ui.button({
+        label: '打开',
+        variant: 'primary',
+        disabledIf: { path: 'state.pickedPath', empty: true },
+        onTap: ui.action('sqlite.open', { path: state.pickedPath }),
+      }),
+      ui.button({
+        label: '关闭数据库',
+        variant: 'text',
+        visibleIf: { path: 'state.open', equals: true },
+        confirm: {
+          title: '关闭数据库',
+          message: '关闭后当前表数据和未保存的编辑会丢失。',
+          actionLabel: '关闭',
+        },
+        onTap: ui.action('sqlite.close', { id: state.sessionId }),
+      }),
+    ];
+
     return ui.column({ gap: 'lg' }, [
       ui.text({
         text: '选择 SQLite 数据库后可以浏览表、分页查看数据、按行增删改，也可以执行 SQL。数据库连接由宿主持有，插件只拿到会话 id。',
         tone: 'secondary',
         size: 'small',
       }),
-      ui.row({ gap: 'sm', align: 'center' }, [
-        ui.button({
-          label: '选择数据库',
-          variant: 'secondary',
-          onTap: ui.action('ui.pick_file', {
-            title: '选择 SQLite 数据库',
-            extensions: ['db', 'sqlite', 'sqlite3'],
-            multiple: false,
-          }),
-        }),
-        ui.button({
-          label: '打开',
-          variant: 'primary',
-          disabledIf: { path: 'state.pickedPath', empty: true },
-          onTap: ui.action('sqlite.open', { path: state.pickedPath }),
-        }),
-        ui.button({
-          label: '关闭数据库',
-          variant: 'text',
-          visibleIf: { path: 'state.open', equals: true },
-          confirm: {
-            title: '关闭数据库',
-            message: '关闭后当前表数据和未保存的编辑会丢失。',
-            actionLabel: '关闭',
-          },
-          onTap: ui.action('sqlite.close', { id: state.sessionId }),
-        }),
-      ]),
+      compact
+        ? ui.column({ gap: 'sm' }, databaseActions)
+        : ui.row({ gap: 'sm', align: 'center', wrap: true }, databaseActions),
       ui.keyValue({
         visibleIf: { path: 'state.open', equals: true },
         items: [
