@@ -102,6 +102,7 @@
             "text": { "bind": "form.mottos", "format": "firstNonEmpty" },
             "fontFamily": { "bind": "form.fontFamily" },
             "fontSize": { "bind": "form.fontSize" },
+            "autoFit": true,
             "align": "center",
             "maxLines": 2
           }

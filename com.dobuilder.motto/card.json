@@ -56,6 +56,7 @@
             },
             "fontFamily": { "bind": "state.motto.fontFamily" },
             "fontSize": { "bind": "state.motto.fontSize" },
+            "autoFit": true,
             "visibleIf": { "path": "state.motto.empty", "equals": false }
           },
           {
@@ -130,6 +131,7 @@
                 },
                 "fontFamily": { "bind": "state.motto.fontFamily" },
                 "fontSize": { "bind": "state.motto.fontSize" },
+                "autoFit": true,
                 "flex": 1
               }
             ]
