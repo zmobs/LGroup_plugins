@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "com.dobuilder.music",
   "name": "音乐",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "基于资料库音频条目的音乐播放器：曲目与歌单归资料库托管，支持播放控制、标签歌词与封面展示、NCM 自动解密导入。",
   "minAppVersion": "1.2.0",
   "kind": "ui",
@@ -22,8 +22,14 @@
     "library.item.import",
     "library.item.delete",
     "library.item.metadata",
-    "library.music.migrate",
-    "library.music.archive_legacy",
+    "library.item.resolve",
+    "files.data.resolve",
+    "files.data.list",
+    "files.data.rename",
+    "sqlite.open",
+    "sqlite.table",
+    "sqlite.exec",
+    "sqlite.close",
     "audio.playback.play",
     "audio.playback.status",
     "audio.playback.toggle",
@@ -40,6 +46,7 @@
     "load_more",
     "resume_last",
     "import_audio",
+    "open_file",
     "migrate_legacy",
     "archive_legacy",
     "play_track",
@@ -60,6 +67,46 @@
     "add_to_playlist",
     "remove_from_playlist",
     "remove_track",
-    "handle_playback_event"
-  ]
+    "handle_playback_event",
+    "dashboard_status",
+    "dashboard_toggle",
+    "dashboard_previous",
+    "dashboard_next"
+  ],
+  "fileOpeners": [
+    {
+      "id": "music",
+      "label": "音乐播放器",
+      "extensions": [
+        "mp3",
+        "flac",
+        "wav",
+        "ogg",
+        "oga",
+        "m4a",
+        "aac",
+        "opus",
+        "ncm"
+      ],
+      "action": "open_file"
+    }
+  ],
+  "dashboard": {
+    "panels": [
+      {
+        "id": "music_player.now_playing",
+        "title": "正在播放",
+        "description": "当前播放的曲目、进度条与上一首/播放/下一首迷你控制。",
+        "icon": "music_note",
+        "group": "音乐",
+        "priority": 40,
+        "display": "dsl",
+        "card": "card.json",
+        "tick": {
+          "action": "dashboard_status",
+          "intervalSeconds": 1
+        }
+      }
+    ]
+  }
 }

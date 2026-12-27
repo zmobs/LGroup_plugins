@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "onLoad": { "action": "dashboard_status" },
+  "root": {
+    "type": "column",
+    "gap": "xs",
+    "justify": "center",
+    "children": [
+      {
+        "type": "row",
+        "align": "center",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.panel.title" },
+            "size": "small",
+            "weight": "bold",
+            "tone": "secondary",
+            "flex": 1
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "还没在播放音乐",
+        "size": "small",
+        "tone": "secondary",
+        "align": "center",
+        "visibleIf": { "path": "state.music.empty", "equals": true }
+      },
+      {
+        "type": "row",
+        "align": "center",
+        "gap": "xs",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.music.title" },
+            "size": "body",
+            "weight": "bold",
+            "maxLines": 1,
+            "flex": 1
+          },
+          {
+            "type": "button",
+            "label": "",
+            "icon": "previous",
+            "tooltip": "上一首",
+            "variant": "text",
+            "compact": true,
+            "onTap": { "action": "dashboard_previous" }
+          },
+          {
+            "type": "button",
+            "label": "",
+            "icon": { "bind": "state.music.playIcon" },
+            "tooltip": "播放 / 暂停",
+            "variant": "text",
+            "compact": true,
+            "onTap": { "action": "dashboard_toggle" }
+          },
+          {
+            "type": "button",
+            "label": "",
+            "icon": "next",
+            "tooltip": "下一首",
+            "variant": "text",
+            "compact": true,
+            "onTap": { "action": "dashboard_next" }
+          }
+        ],
+        "visibleIf": { "path": "state.music.empty", "equals": false }
+      },
+      {
+        "type": "progress",
+        "value": { "bind": "state.music.progress" },
+        "thickness": 3,
+        "visibleIf": { "path": "state.music.empty", "equals": false }
+      },
+      {
+        "type": "row",
+        "justify": "spaceBetween",
+        "children": [
+          {
+            "type": "text",
+            "text": { "bind": "state.music.artist" },
+            "size": "small",
+            "tone": "secondary",
+            "maxLines": 1,
+            "flex": 1
+          },
+          {
+            "type": "text",
+            "text": { "bind": "state.music.time" },
+            "size": "small",
+            "tone": "secondary"
+          }
+        ],
+        "visibleIf": { "path": "state.music.empty", "equals": false }
+      }
+    ]
+  }
+}

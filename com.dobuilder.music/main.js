@@ -457,6 +457,314 @@ async function applyPlaybackResult(result, failureText) {
   return stateWithPlayback(built, result.state);
 }
 
+function uniqueStrings(values) {
+  var result = [];
+  var seen = {};
+  if (!Array.isArray(values)) {
+    return result;
+  }
+  for (var i = 0; i < values.length; i += 1) {
+    var value = typeof values[i] === 'string' ? values[i].trim() : '';
+    if (value && !seen[value]) {
+      seen[value] = true;
+      result.push(value);
+    }
+  }
+  return result;
+}
+
+async function queryLegacyRows(sessionId, table, sql) {
+  var opened = await callHost('sqlite.table', { id: sessionId, table: table, page: 0 });
+  if (!opened.ok) {
+    var code = opened.code || '';
+    if (code.indexOf('sqlite') >= 0 || (opened.message || '').indexOf('no such table') >= 0) {
+      return { ok: true, rows: [], missing: true };
+    }
+    return { ok: false, message: opened.message || '读取旧曲库表失败' };
+  }
+  var result = await callHost('sqlite.exec', { id: sessionId, sql: sql });
+  if (!result.ok) {
+    return { ok: false, message: result.message || '查询旧曲库失败' };
+  }
+  var state = result.state || {};
+  var rows = Array.isArray(state.sqlRows) ? state.sqlRows : [];
+  return { ok: true, rows: rows };
+}
+
+async function loadLegacyLibrary() {
+  var dirRes = await callHost('files.data.resolve', { relativePath: 'music_data' });
+  if (!dirRes.ok) {
+    return { ok: false, message: dirRes.message || '读取旧曲库目录失败' };
+  }
+  var dirState = dirRes.state || {};
+  if (dirState.exists !== true || dirState.isDirectory !== true) {
+    return { ok: true, missing: true, tracks: [], playlists: [], playlistItems: [] };
+  }
+  var dbRes = await callHost('files.data.resolve', { relativePath: 'music_data/music.db' });
+  var dbState = dbRes.ok && dbRes.state ? dbRes.state : {};
+  if (dbState.exists !== true) {
+    var listed = await callHost('files.data.list', { relativePath: 'music_data' });
+    var entries = listed.ok && listed.state && Array.isArray(listed.state.entries)
+      ? listed.state.entries
+      : [];
+    var fallbackPaths = [];
+    for (var e = 0; e < entries.length; e += 1) {
+      var entry = entries[e];
+      if (entry && entry.isDirectory !== true && typeof entry.name === 'string') {
+        var lower = entry.name.toLowerCase();
+        var dot = lower.lastIndexOf('.');
+        var ext = dot >= 0 ? lower.substring(dot + 1) : '';
+        if (ext === 'mp3' || ext === 'flac' || ext === 'wav' || ext === 'ogg' ||
+            ext === 'oga' || ext === 'm4a' || ext === 'aac' || ext === 'opus' || ext === 'ncm') {
+          var resolvedFile = await callHost('files.data.resolve', { relativePath: entry.relativePath });
+          if (resolvedFile.ok && resolvedFile.state && resolvedFile.state.exists === true) {
+            fallbackPaths.push(resolvedFile.state.path);
+          }
+        }
+      }
+    }
+    return {
+      ok: true,
+      missing: false,
+      noDatabase: true,
+      tracks: [],
+      fallbackPaths: fallbackPaths,
+      playlists: [],
+      playlistItems: []
+    };
+  }
+  var opened = await callHost('sqlite.open', { path: dbState.path });
+  if (!opened.ok) {
+    return { ok: false, message: opened.message || '打开旧曲库数据库失败' };
+  }
+  var sessionId = opened.state && typeof opened.state.sessionId === 'string'
+    ? opened.state.sessionId
+    : '';
+  if (!sessionId) {
+    return { ok: false, message: '旧曲库数据库未返回会话 id' };
+  }
+  try {
+    var tracksRes = await queryLegacyRows(
+      sessionId,
+      'tracks',
+      'SELECT id, file_path, title, artist, album FROM tracks'
+    );
+    if (!tracksRes.ok) {
+      return tracksRes;
+    }
+    var playlistsRes = await queryLegacyRows(
+      sessionId,
+      'playlists',
+      'SELECT id, name FROM playlists'
+    );
+    if (!playlistsRes.ok) {
+      return playlistsRes;
+    }
+    var itemsRes = await queryLegacyRows(
+      sessionId,
+      'playlist_items',
+      'SELECT playlist_id, track_id, position FROM playlist_items ORDER BY playlist_id, position'
+    );
+    if (!itemsRes.ok) {
+      return itemsRes;
+    }
+    return {
+      ok: true,
+      missing: false,
+      tracks: tracksRes.rows,
+      playlists: playlistsRes.rows,
+      playlistItems: itemsRes.rows
+    };
+  } finally {
+    await callHost('sqlite.close', { id: sessionId });
+  }
+}
+
+async function importLegacyPaths(paths) {
+  var added = 0;
+  var duplicates = 0;
+  var skipped = 0;
+  var failed = 0;
+  var errors = [];
+  for (var offset = 0; offset < paths.length; offset += 100) {
+    var chunk = paths.slice(offset, offset + 100);
+    var result = await callHost('library.item.import', { paths: chunk });
+    if (!result.ok) {
+      return { ok: false, message: result.message || '导入旧曲库音频失败' };
+    }
+    var state = result.state || {};
+    added += Number(state.added) || 0;
+    duplicates += Number(state.duplicates) || 0;
+    skipped += Number(state.skipped) || 0;
+    failed += Number(state.failed) || 0;
+    if (Array.isArray(state.errors)) {
+      for (var i = 0; i < state.errors.length; i += 1) {
+        if (errors.length < 20) {
+          errors.push(String(state.errors[i]));
+        }
+      }
+    }
+  }
+  var summary = '新增 ' + added + ' 首，跳过重复 ' + duplicates + ' 首';
+  if (skipped > 0) {
+    summary += '，跳过 ' + skipped + ' 个';
+  }
+  if (failed > 0) {
+    summary += '，失败 ' + failed + ' 个';
+  }
+  return {
+    ok: true,
+    added: added,
+    duplicates: duplicates,
+    skipped: skipped,
+    failed: failed,
+    summary: summary,
+    errors: errors
+  };
+}
+
+async function resolveLibraryUris(paths) {
+  var uriByPath = {};
+  for (var offset = 0; offset < paths.length; offset += 500) {
+    var chunk = paths.slice(offset, offset + 500);
+    var result = await callHost('library.item.resolve', { paths: chunk });
+    if (!result.ok) {
+      continue;
+    }
+    var entries = result.state && Array.isArray(result.state.entries)
+      ? result.state.entries
+      : [];
+    for (var i = 0; i < entries.length; i += 1) {
+      var entry = entries[i];
+      if (!entry || typeof entry.path !== 'string') {
+        continue;
+      }
+      if (entry.item && typeof entry.item.uri === 'string' && entry.item.uri) {
+        uriByPath[entry.path] = entry.item.uri;
+      }
+    }
+  }
+  return uriByPath;
+}
+
+async function openPathAndPlay(path) {
+  var normalized = typeof path === 'string' ? path.trim() : '';
+  if (!normalized) {
+    return { ok: false, message: '缺少文件路径' };
+  }
+  var imported = await callHost('library.item.import', { paths: [normalized] });
+  if (!imported.ok) {
+    return { ok: false, message: imported.message || '导入音频失败' };
+  }
+  var uri = '';
+  var items = imported.state && Array.isArray(imported.state.items)
+    ? imported.state.items
+    : [];
+  for (var i = 0; i < items.length; i += 1) {
+    if (items[i] && typeof items[i].uri === 'string' && items[i].uri) {
+      uri = items[i].uri;
+      break;
+    }
+  }
+  if (!uri) {
+    var resolved = await callHost('library.item.resolve', { paths: [normalized] });
+    var entries = resolved.ok && resolved.state && Array.isArray(resolved.state.entries)
+      ? resolved.state.entries
+      : [];
+    for (var j = 0; j < entries.length; j += 1) {
+      var item = entries[j] && entries[j].item ? entries[j].item : null;
+      if (item && typeof item.uri === 'string' && item.uri) {
+        uri = item.uri;
+        break;
+      }
+    }
+  }
+  if (!uri) {
+    return { ok: false, message: '无法在资料库中定位该音频' };
+  }
+  var played = await callHost('audio.playback.play', {
+    items: [uri],
+    startIndex: 0
+  });
+  if (!played.ok) {
+    return { ok: false, message: played.message || '播放失败' };
+  }
+  return {
+    ok: true,
+    uri: uri,
+    playback: normalizePlayback(played.state)
+  };
+}
+
+function dashboardMusicState(rawPlayback) {
+  var playback = normalizePlayback(rawPlayback);
+  if (!playback.initialized || !playback.currentUri) {
+    return {
+      music: {
+        empty: true,
+        title: '',
+        artist: '',
+        progress: 0,
+        time: '',
+        playing: false,
+        playIcon: 'play'
+      }
+    };
+  }
+  var title = '';
+  var artist = '';
+  for (var i = 0; i < cachedTracks.length; i += 1) {
+    if (cachedTracks[i].uri === playback.currentUri) {
+      title = cachedTracks[i].fileName;
+      break;
+    }
+  }
+  if (cachedMeta && cachedMetaUri === playback.currentUri) {
+    if (cachedMeta.title) {
+      title = cachedMeta.title;
+    }
+    if (cachedMeta.artist) {
+      artist = cachedMeta.artist;
+    }
+  }
+  var total = Number(playback.durationMs) || 0;
+  var ratio = total > 0
+    ? Math.max(0, Math.min(1, (Number(playback.positionMs) || 0) / total))
+    : 0;
+  return {
+    music: {
+      empty: false,
+      title: title || '正在播放',
+      artist: artist || '未知歌手',
+      progress: ratio,
+      time:
+        formatDuration(playback.positionMs) +
+        ' / ' +
+        formatDuration(playback.durationMs),
+      playing: playback.playing,
+      playIcon: playback.playing ? 'pause' : 'play'
+    }
+  };
+}
+
+async function dashboardStatus() {
+  var playback = await fetchPlayback();
+  return { state: dashboardMusicState(playback) };
+}
+
+async function dashboardControl(action, failureText) {
+  var result = await callHost(action, {});
+  if (!result.ok) {
+    var playback = await fetchPlayback();
+    if (result.code === 'not_playing') {
+      return { state: dashboardMusicState(playback) };
+    }
+    return { ok: false, message: result.message || failureText };
+  }
+  var next = result.state ? normalizePlayback(result.state) : await fetchPlayback();
+  return { state: dashboardMusicState(next) };
+}
+
 async function seekBy(deltaMs) {
   var playback = await fetchPlayback();
   var next = Math.max(0, (Number(playback.positionMs) || 0) + deltaMs);
@@ -562,31 +870,104 @@ globalThis.pluginActions = {
   },
 
   async migrate_legacy() {
-    var migrated = await callHost('library.music.migrate', {});
-    if (!migrated.ok) {
-      return { ok: false, message: migrated.message || '迁移旧曲库失败' };
+    var legacy = await loadLegacyLibrary();
+    if (!legacy.ok) {
+      return { ok: false, message: legacy.message || '读取旧曲库失败' };
     }
-    var migratedState = migrated.state || {};
-    var legacyPlaylists = normalizePlaylists(migratedState.playlists);
+    if (legacy.missing) {
+      return { toast: '没有找到旧曲库目录（music_data），无需迁移' };
+    }
+    var tracks = Array.isArray(legacy.tracks) ? legacy.tracks : [];
+    var rawPaths = [];
+    var trackPathById = {};
+    for (var t = 0; t < tracks.length; t += 1) {
+      var track = tracks[t];
+      if (!track || typeof track.file_path !== 'string' || !track.file_path) {
+        continue;
+      }
+      rawPaths.push(track.file_path);
+      if (typeof track.id === 'string' && track.id) {
+        trackPathById[track.id] = track.file_path;
+      }
+    }
+    if (Array.isArray(legacy.fallbackPaths)) {
+      for (var f = 0; f < legacy.fallbackPaths.length; f += 1) {
+        rawPaths.push(legacy.fallbackPaths[f]);
+      }
+    }
+    var paths = uniqueStrings(rawPaths);
+    if (!paths.length) {
+      return { toast: '旧曲库里没有可迁移的音频' };
+    }
+    var imported = await importLegacyPaths(paths);
+    if (!imported.ok) {
+      return { ok: false, message: imported.message || '迁移旧曲库失败' };
+    }
+    var uriByPath = await resolveLibraryUris(paths);
+
+    var legacyTracksById = {};
+    for (var i = 0; i < tracks.length; i += 1) {
+      var itemTrack = tracks[i];
+      if (!itemTrack || typeof itemTrack.id !== 'string') {
+        continue;
+      }
+      legacyTracksById[itemTrack.id] =
+        typeof itemTrack.file_path === 'string' ? itemTrack.file_path : '';
+    }
+    var rawPlaylists = Array.isArray(legacy.playlists) ? legacy.playlists : [];
+    var rawItems = Array.isArray(legacy.playlistItems) ? legacy.playlistItems : [];
+    var itemsByPlaylist = {};
+    for (var q = 0; q < rawItems.length; q += 1) {
+      var row = rawItems[q];
+      if (!row || typeof row.playlist_id !== 'string' || typeof row.track_id !== 'string') {
+        continue;
+      }
+      var trackPath = legacyTracksById[row.track_id] || '';
+      var uri = trackPath ? uriByPath[trackPath] : '';
+      if (!uri) {
+        continue;
+      }
+      if (!itemsByPlaylist[row.playlist_id]) {
+        itemsByPlaylist[row.playlist_id] = [];
+      }
+      var list = itemsByPlaylist[row.playlist_id];
+      if (list.indexOf(uri) < 0) {
+        list.push(uri);
+      }
+    }
+    var legacyPlaylists = [];
+    for (var p = 0; p < rawPlaylists.length; p += 1) {
+      var pl = rawPlaylists[p];
+      if (!pl || typeof pl.id !== 'string' || !pl.id) {
+        continue;
+      }
+      var name = typeof pl.name === 'string' && pl.name ? pl.name : '未命名歌单';
+      legacyPlaylists.push({
+        id: pl.id,
+        name: name,
+        uris: itemsByPlaylist[pl.id] ? itemsByPlaylist[pl.id] : []
+      });
+    }
+
     var current = await loadPlaylists();
     var usedNames = {};
     var usedIds = {};
-    for (var i = 0; i < current.length; i += 1) {
-      usedNames[current[i].name.toLowerCase()] = true;
-      usedIds[current[i].id] = true;
+    for (var c = 0; c < current.length; c += 1) {
+      usedNames[current[c].name.toLowerCase()] = true;
+      usedIds[current[c].id] = true;
     }
     var addedPlaylists = 0;
-    for (var p = 0; p < legacyPlaylists.length; p += 1) {
-      var legacy = legacyPlaylists[p];
-      var nameKey = legacy.name.toLowerCase();
+    for (var lp = 0; lp < legacyPlaylists.length; lp += 1) {
+      var legacyPlaylist = legacyPlaylists[lp];
+      var nameKey = legacyPlaylist.name.toLowerCase();
       if (usedNames[nameKey]) {
         continue;
       }
-      var id = legacy.id;
+      var id = legacyPlaylist.id;
       if (!id || usedIds[id]) {
-        id = 'pl_legacy_' + Date.now() + '_' + p;
+        id = 'pl_legacy_' + Date.now() + '_' + lp;
       }
-      current.push({ id: id, name: legacy.name, uris: legacy.uris.slice() });
+      current.push({ id: id, name: legacyPlaylist.name, uris: legacyPlaylist.uris.slice() });
       usedNames[nameKey] = true;
       usedIds[id] = true;
       addedPlaylists += 1;
@@ -600,25 +981,91 @@ globalThis.pluginActions = {
     var suffix = addedPlaylists > 0 ? '，新增 ' + addedPlaylists + ' 个歌单' : '';
     return {
       state: built.state,
-      toast: '迁移完成：' + String(migratedState.summary || '已处理') + suffix
+      toast: '迁移完成：' + imported.summary + suffix
     };
   },
 
   async archive_legacy() {
-    var archived = await callHost('library.music.archive_legacy', {});
-    if (!archived.ok) {
-      return { ok: false, message: archived.message || '归档旧曲库失败' };
-    }
-    var archivedState = archived.state || {};
-    if (archivedState.archived !== true) {
+    var dirRes = await callHost('files.data.resolve', { relativePath: 'music_data' });
+    var dirState = dirRes.ok && dirRes.state ? dirRes.state : {};
+    if (dirState.exists !== true) {
       return { toast: '没有可归档的旧曲库' };
     }
+    var legacy = await loadLegacyLibrary();
+    if (!legacy.ok) {
+      return { ok: false, message: legacy.message || '读取旧曲库失败' };
+    }
+    var tracks = Array.isArray(legacy.tracks) ? legacy.tracks : [];
+    var rawPaths = [];
+    for (var t = 0; t < tracks.length; t += 1) {
+      if (tracks[t] && typeof tracks[t].file_path === 'string' && tracks[t].file_path) {
+        rawPaths.push(tracks[t].file_path);
+      }
+    }
+    if (Array.isArray(legacy.fallbackPaths)) {
+      for (var f = 0; f < legacy.fallbackPaths.length; f += 1) {
+        rawPaths.push(legacy.fallbackPaths[f]);
+      }
+    }
+    var paths = uniqueStrings(rawPaths);
+    if (paths.length) {
+      var uriByPath = await resolveLibraryUris(paths);
+      var missing = 0;
+      for (var i = 0; i < paths.length; i += 1) {
+        if (!uriByPath[paths[i]]) {
+          missing += 1;
+        }
+      }
+      if (missing > 0) {
+        return {
+          ok: false,
+          message: '还有 ' + missing + ' 首旧曲库曲目未迁入资料库，请先执行迁移'
+        };
+      }
+    }
+    var archiveName = 'music_data.archived-' + Date.now();
+    var renamed = await callHost('files.data.rename', {
+      relativePath: 'music_data',
+      newRelativePath: archiveName
+    });
+    if (!renamed.ok) {
+      return { ok: false, message: renamed.message || '归档旧曲库失败' };
+    }
     return {
-      toast:
-        '已归档旧曲库（' +
-        String(archivedState.archivedName || 'music_data.archived') +
-        '），资料库曲目不受影响'
+      toast: '已归档旧曲库（' + archiveName + '），资料库曲目不受影响'
     };
+  },
+
+  async open_file(params) {
+    var path = params && typeof params.path === 'string' ? params.path : '';
+    var opened = await openPathAndPlay(path);
+    if (!opened.ok) {
+      return { ok: false, message: opened.message || '打开音频失败' };
+    }
+    var built = await buildState();
+    if (!built.ok) {
+      return { ok: false, message: built.message };
+    }
+    return {
+      state: built.state,
+      toast: '正在播放：' + String(params && params.path ? params.path : '')
+    };
+  },
+
+  async dashboard_status() {
+    return await dashboardStatus();
+  },
+
+  async dashboard_toggle() {
+    return await dashboardControl('audio.playback.toggle', '播放 / 暂停失败');
+  },
+
+  async dashboard_previous() {
+    return await dashboardControl('audio.playback.previous', '切到上一首失败');
+  },
+
+  async dashboard_next() {
+    return await dashboardControl('audio.playback.next', '切到下一首失败');
   },
 
   async play_track(params) {
@@ -895,12 +1342,30 @@ globalThis.pluginUi = {
     }
   ],
 
-  async onLoad() {
+  async onLoad(ctx) {
+    var meta = ctx && ctx.meta ? ctx.meta : {};
+    var params = meta && meta.params ? meta.params : {};
+    var openPath = typeof params.openPath === 'string' ? params.openPath : '';
+    if (openPath) {
+      await openPathAndPlay(openPath);
+    }
+    var legacy = await loadLegacyLibrary();
+    var hasLegacy = false;
+    if (legacy.ok && legacy.missing !== true) {
+      var legacyTracks = Array.isArray(legacy.tracks) ? legacy.tracks : [];
+      var legacyPlaylists = Array.isArray(legacy.playlists) ? legacy.playlists : [];
+      hasLegacy =
+        legacyTracks.length > 0 ||
+        legacyPlaylists.length > 0 ||
+        (Array.isArray(legacy.fallbackPaths) && legacy.fallbackPaths.length > 0);
+    }
     var built = await buildState();
     if (!built.ok) {
       return { ok: false, message: built.message };
     }
-    return { state: built.state, form: { playlistName: '' } };
+    var state = built.state;
+    state.hasLegacyLibrary = hasLegacy;
+    return { state: state, form: { playlistName: '' } };
   },
 
   render(ctx) {
