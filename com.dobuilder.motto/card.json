@@ -57,6 +57,7 @@
             "fontFamily": { "bind": "state.motto.fontFamily" },
             "fontSize": { "bind": "state.motto.fontSize" },
             "autoFit": true,
+            "flex": 1,
             "visibleIf": { "path": "state.motto.empty", "equals": false }
           },
           {
@@ -86,6 +87,7 @@
         "children": [
           {
             "type": "row",
+            "flex": 1,
             "align": "center",
             "gap": "xs",
             "children": [
