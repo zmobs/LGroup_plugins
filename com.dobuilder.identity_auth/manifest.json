@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.identity_auth",
+  "name": "身份授权",
+  "version": "1.0.0",
+  "description": "在保险箱里管理你的身份依据（Ed25519 私钥/公钥），供网站与本机桌面软件验证身份；私钥始终留在保险箱里。",
+  "minAppVersion": "1.0.0",
+  "uiKind": "declarative",
+  "compatibility": {
+    "roles": [],
+    "platforms": []
+  },
+  "ui": "ui.json",
+  "permissions": ["vault.key", "clipboard"],
+  "uses": [
+    "vault.key.list",
+    "vault.key.generate",
+    "vault.key.sign",
+    "vault.key.delete",
+    "clipboard.write",
+    "ui.set_form",
+    "ui.close"
+  ]
+}

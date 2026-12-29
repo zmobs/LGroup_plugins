@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "title": "身份授权",
+  "onLoad": {
+    "action": "vault.key.list"
+  },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "管理你在不同网站和本机桌面软件里的身份依据。每条身份依据是一对 Ed25519 密钥：把公钥交给对方后台或软件配置，私钥始终留在保险箱里，签名时由本机确认。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "align": "center",
+        "justify": "spaceBetween",
+        "children": [
+          {
+            "type": "row",
+            "gap": "xs",
+            "children": [
+              {
+                "type": "button",
+                "label": "新增身份依据",
+                "variant": "primary",
+                "onTap": {
+                  "action": "ui.set_form",
+                  "params": {
+                    "addOpen": true,
+                    "label": "",
+                    "target": "",
+                    "targetKind": "web",
+                    "requireConfirm": true
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "刷新",
+                "variant": "text",
+                "onTap": {
+                  "action": "vault.key.list"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "身份依据",
+        "children": [
+          {
+            "type": "list",
+            "items": {
+              "bind": "state.keys"
+            },
+            "keyField": "id",
+            "emptyText": "还没有身份依据，点「新增身份依据」开始吧。",
+            "item": {
+              "type": "column",
+              "gap": "xs",
+              "children": [
+                {
+                  "type": "row",
+                  "gap": "sm",
+                  "align": "center",
+                  "children": [
+                    {
+                      "type": "column",
+                      "flex": 1,
+                      "gap": "xs",
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": {
+                            "bind": "item.label"
+                          },
+                          "weight": "medium",
+                          "maxLines": 1
+                        },
+                        {
+                          "type": "text",
+                          "text": {
+                            "bind": "item.target"
+                          },
+                          "tone": "secondary",
+                          "size": "small",
+                          "maxLines": 1
+                        },
+                        {
+                          "type": "text",
+                          "text": {
+                            "bind": "item.publicKey"
+                          },
+                          "tone": "secondary",
+                          "size": "small",
+                          "maxLines": 1
+                        },
+                        {
+                          "type": "text",
+                          "text": {
+                            "bind": "item.fingerprint"
+                          },
+                          "tone": "secondary",
+                          "size": "small",
+                          "maxLines": 1
+                        }
+                      ]
+                    },
+                    {
+                      "type": "row",
+                      "gap": "xs",
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "button",
+                          "label": "复制公钥",
+                          "variant": "text",
+                          "size": "sm",
+                          "onTap": {
+                            "action": "clipboard.write",
+                            "params": {
+                              "text": "{{item.publicKey}}"
+                            }
+                          }
+                        },
+                        {
+                          "type": "button",
+                          "label": "试签",
+                          "variant": "text",
+                          "size": "sm",
+                          "onTap": {
+                            "action": "ui.set_form",
+                            "params": {
+                              "testOpen": true,
+                              "testId": "{{item.id}}",
+                              "testLabel": "{{item.label}}",
+                              "testChallenge": ""
+                            }
+                          }
+                        },
+                        {
+                          "type": "button",
+                          "label": "删除",
+                          "variant": "danger",
+                          "size": "sm",
+                          "confirm": {
+                            "title": "删除身份依据",
+                            "message": "会删除这条身份依据及其私钥，删除后无法恢复，已集成该公钥的网站或软件将无法再验证身份。",
+                            "actionLabel": "删除"
+                          },
+                          "onTap": {
+                            "action": "vault.key.delete",
+                            "params": {
+                              "id": "{{item.id}}"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "type": "dialog",
+        "bind": "form.addOpen",
+        "title": "新增身份依据",
+        "description": "生成一对新的 Ed25519 密钥。私钥留在保险箱里，你只需要把公钥交给要集成的网站或桌面软件。",
+        "closeLabel": "取消",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "textField",
+            "bind": "form.label",
+            "label": "名称",
+            "placeholder": "例如：书单 / 桌面版 XX",
+            "maxLength": 80,
+            "required": true
+          },
+          {
+            "type": "textField",
+            "bind": "form.target",
+            "label": "绑定目标",
+            "placeholder": "网站填写 域名:端口；桌面软件填写应用标识",
+            "maxLength": 512
+          },
+          {
+            "type": "select",
+            "bind": "form.targetKind",
+            "label": "目标类型",
+            "options": [
+              {
+                "label": "网站",
+                "value": "web"
+              },
+              {
+                "label": "本机桌面软件",
+                "value": "app"
+              }
+            ]
+          },
+          {
+            "type": "switch",
+            "bind": "form.requireConfirm",
+            "label": "每次签名都需在本机确认",
+            "description": "开启后，任何签名请求都会在 LGroup 弹出确认框；关闭则静默签名。"
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "取消",
+                "variant": "text",
+                "onTap": {
+                  "action": "ui.set_form",
+                  "params": {
+                    "addOpen": false
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "生成",
+                "variant": "primary",
+                "onTap": {
+                  "action": "vault.key.generate",
+                  "params": {
+                    "label": "{{form.label}}",
+                    "target": "{{form.target}}",
+                    "targetKind": "{{form.targetKind}}",
+                    "requireConfirm": "{{form.requireConfirm}}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "dialog",
+        "bind": "form.testOpen",
+        "title": "试签",
+        "description": "输入一段一次性挑战串，用这条身份依据的私钥签名，验证集成是否可用。对方只会拿到签名，拿不到私钥。",
+        "closeLabel": "关闭",
+        "gap": "sm",
+        "children": [
+          {
+            "type": "text",
+            "text": {
+              "bind": "form.testLabel"
+            },
+            "weight": "medium",
+            "size": "small"
+          },
+          {
+            "type": "textField",
+            "bind": "form.testChallenge",
+            "label": "挑战串",
+            "placeholder": "输入任意一次性随机串，例如 nonce-123",
+            "maxLength": 512,
+            "required": true
+          },
+          {
+            "type": "text",
+            "text": "签名结果",
+            "tone": "secondary",
+            "size": "small"
+          },
+          {
+            "type": "text",
+            "text": {
+              "bind": "state.signature"
+            },
+            "size": "small"
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "关闭",
+                "variant": "text",
+                "onTap": {
+                  "action": "ui.set_form",
+                  "params": {
+                    "testOpen": false
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "签名",
+                "variant": "primary",
+                "onTap": {
+                  "action": "vault.key.sign",
+                  "params": {
+                    "id": "{{form.testId}}",
+                    "challenge": "{{form.testChallenge}}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
