@@ -341,12 +341,6 @@ export async function createPluginHarness(options = {}) {
   }
 
   Object.assign(api, {
-    get pluginActions() {
-      return sandbox.pluginActions || {};
-    },
-    get pluginUi() {
-      return requirePluginUi();
-    },
     async onLoad() {
       const pluginUi = requirePluginUi();
       if (typeof pluginUi.onLoad !== 'function') {
@@ -452,6 +446,21 @@ export async function createPluginHarness(options = {}) {
         target = target[key];
       }
       target[parts[parts.length - 1]] = clone(value);
+    },
+  });
+
+  Object.defineProperties(api, {
+    pluginActions: {
+      enumerable: true,
+      get() {
+        return sandbox.pluginActions || {};
+      },
+    },
+    pluginUi: {
+      enumerable: true,
+      get() {
+        return requirePluginUi();
+      },
     },
   });
 
