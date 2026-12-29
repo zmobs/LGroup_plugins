@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "hostApiVersion": 1,
+  "uiSchemaVersion": 1,
+  "id": "com.dobuilder.browser",
+  "name": "浏览器",
+  "version": "1.0.0",
+  "description": "基于 CEF 前置组件的浏览器：地址栏打开网页，支持前进、后退、刷新；页面地址、标题与加载状态实时同步，方便后续插件基于浏览器动作与事件扩展。",
+  "minAppVersion": "1.0.0",
+  "kind": "ui",
+  "render": "declarative",
+  "uiKind": "declarative",
+  "requiresComponents": ["cef"],
+  "compatibility": {
+    "roles": [],
+    "platforms": []
+  },
+  "ui": "ui.json",
+  "permissions": ["component.browser"],
+  "uses": [
+    "browser.status",
+    "browser.open",
+    "browser.close",
+    "browser.navigate",
+    "browser.history",
+    "browser.state",
+    "ui.close"
+  ],
+  "runtime": {
+    "entry": "main.js"
+  },
+  "actions": [
+    "browser_ui.load",
+    "browser_ui.go",
+    "browser_ui.back",
+    "browser_ui.forward",
+    "browser_ui.reload",
+    "browser_ui.refresh",
+    "browser_ui.close",
+    "browser_ui.on_event"
+  ]
+}

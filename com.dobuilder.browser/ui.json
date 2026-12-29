@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "title": "浏览器",
+  "onLoad": {
+    "action": "browser_ui.load"
+  },
+  "subscriptions": [
+    {
+      "id": "browser_events",
+      "source": "browser.session",
+      "channel": "com.dobuilder.browser",
+      "onEvent": {
+        "action": "browser_ui.on_event"
+      }
+    }
+  ],
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "输入网址后点「前往」，网页会在宿主的内置浏览器窗口中打开；页面内跳转时地址栏与标题会自动同步。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "align": "center",
+        "children": [
+          {
+            "type": "textField",
+            "bind": "form.url",
+            "flex": 1,
+            "placeholder": "输入网址，例如 https://example.com",
+            "maxLength": 2048
+          },
+          {
+            "type": "button",
+            "label": "前往",
+            "variant": "primary",
+            "onTap": {
+              "action": "browser_ui.go",
+              "params": {
+                "url": "{{form.url}}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "gap": "sm",
+        "align": "center",
+        "children": [
+          {
+            "type": "button",
+            "label": "后退",
+            "variant": "secondary",
+            "size": "sm",
+            "onTap": {
+              "action": "browser_ui.back"
+            }
+          },
+          {
+            "type": "button",
+            "label": "前进",
+            "variant": "secondary",
+            "size": "sm",
+            "onTap": {
+              "action": "browser_ui.forward"
+            }
+          },
+          {
+            "type": "button",
+            "label": "刷新",
+            "variant": "secondary",
+            "size": "sm",
+            "onTap": {
+              "action": "browser_ui.reload"
+            }
+          },
+          {
+            "type": "button",
+            "label": "同步状态",
+            "variant": "text",
+            "size": "sm",
+            "onTap": {
+              "action": "browser_ui.refresh"
+            }
+          },
+          {
+            "type": "button",
+            "label": "关闭窗口",
+            "variant": "text",
+            "size": "sm",
+            "visibleIf": {
+              "path": "state.opened",
+              "equals": true
+            },
+            "onTap": {
+              "action": "browser_ui.close"
+            }
+          }
+        ]
+      },
+      {
+        "type": "keyValue",
+        "items": [
+          {
+            "label": "状态",
+            "value": {
+              "bind": "state.title"
+            }
+          },
+          {
+            "label": "引擎",
+            "value": {
+              "bind": "state.engine"
+            }
+          }
+        ],
+        "visibleIf": {
+          "path": "state.opened",
+          "equals": true
+        }
+      },
+      {
+        "type": "text",
+        "text": "正在加载页面…",
+        "tone": "secondary",
+        "size": "small",
+        "visibleIf": {
+          "path": "state.isLoading",
+          "equals": true
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "bind": "state.lastError"
+        },
+        "tone": "error",
+        "size": "small",
+        "visibleIf": {
+          "path": "state.lastError",
+          "exists": true
+        }
+      }
+    ]
+  }
+}
