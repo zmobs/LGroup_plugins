@@ -367,6 +367,7 @@ async function buildState(playlists, selectedId, reloadTracks) {
       trackCount: cachedTracks.length,
       hasMore: cachedHasMore,
       playback: playback,
+      volume: playback.volume,
       trackMeta: cachedMeta,
       coverUri: cachedMeta && cachedMeta.coverUri ? cachedMeta.coverUri : '',
       hasCover: !!(cachedMeta && cachedMeta.coverUri),
@@ -419,23 +420,33 @@ async function loadMoreTracks() {
 function stateWithPlayback(built, rawPlayback) {
   var playback = normalizePlayback(rawPlayback);
   built.state.playback = playback;
+  built.state.volume = playback.volume;
   if (playback.queueUris.length > 0 && playback.currentUri) {
     built.state.hasLastPlayback = true;
     lastSavedUri = playback.currentUri;
     lastSavedPositionMs = playback.positionMs;
     saveLastPlayback(playback.queueUris, playback.currentUri, playback.positionMs);
   }
-  return { state: built.state };
+  return { state: built.state, form: { volume: playback.volume } };
 }
 
-async function startPlay(uris) {
+async function startPlay(uris, startIndex, positionMs) {
   if (!uris || !uris.length) {
     return { toast: '没有可播放的曲目' };
   }
-  var result = await callHost('audio.playback.play', {
+  var index = Math.max(0, Math.floor(Number(startIndex) || 0));
+  if (index >= uris.length) {
+    index = 0;
+  }
+  var request = {
     items: uris,
-    startIndex: 0
-  });
+    startIndex: index
+  };
+  var startMs = Math.max(0, Math.floor(Number(positionMs) || 0));
+  if (startMs > 0) {
+    request.positionMs = startMs;
+  }
+  var result = await callHost('audio.playback.play', request);
   if (!result.ok) {
     return { ok: false, message: result.message || '播放失败' };
   }
@@ -455,196 +466,6 @@ async function applyPlaybackResult(result, failureText) {
     return { ok: false, message: built.message };
   }
   return stateWithPlayback(built, result.state);
-}
-
-function uniqueStrings(values) {
-  var result = [];
-  var seen = {};
-  if (!Array.isArray(values)) {
-    return result;
-  }
-  for (var i = 0; i < values.length; i += 1) {
-    var value = typeof values[i] === 'string' ? values[i].trim() : '';
-    if (value && !seen[value]) {
-      seen[value] = true;
-      result.push(value);
-    }
-  }
-  return result;
-}
-
-async function queryLegacyRows(sessionId, table, sql) {
-  var opened = await callHost('sqlite.table', { id: sessionId, table: table, page: 0 });
-  if (!opened.ok) {
-    var code = opened.code || '';
-    if (code.indexOf('sqlite') >= 0 || (opened.message || '').indexOf('no such table') >= 0) {
-      return { ok: true, rows: [], missing: true };
-    }
-    return { ok: false, message: opened.message || '读取旧曲库表失败' };
-  }
-  var result = await callHost('sqlite.exec', { id: sessionId, sql: sql });
-  if (!result.ok) {
-    return { ok: false, message: result.message || '查询旧曲库失败' };
-  }
-  var state = result.state || {};
-  var rows = Array.isArray(state.sqlRows) ? state.sqlRows : [];
-  return { ok: true, rows: rows };
-}
-
-async function loadLegacyLibrary() {
-  var dirRes = await callHost('files.data.resolve', { relativePath: 'music_data' });
-  if (!dirRes.ok) {
-    return { ok: false, message: dirRes.message || '读取旧曲库目录失败' };
-  }
-  var dirState = dirRes.state || {};
-  if (dirState.exists !== true || dirState.isDirectory !== true) {
-    return { ok: true, missing: true, tracks: [], playlists: [], playlistItems: [] };
-  }
-  var dbRes = await callHost('files.data.resolve', { relativePath: 'music_data/music.db' });
-  var dbState = dbRes.ok && dbRes.state ? dbRes.state : {};
-  if (dbState.exists !== true) {
-    var listed = await callHost('files.data.list', { relativePath: 'music_data' });
-    var entries = listed.ok && listed.state && Array.isArray(listed.state.entries)
-      ? listed.state.entries
-      : [];
-    var fallbackPaths = [];
-    for (var e = 0; e < entries.length; e += 1) {
-      var entry = entries[e];
-      if (entry && entry.isDirectory !== true && typeof entry.name === 'string') {
-        var lower = entry.name.toLowerCase();
-        var dot = lower.lastIndexOf('.');
-        var ext = dot >= 0 ? lower.substring(dot + 1) : '';
-        if (ext === 'mp3' || ext === 'flac' || ext === 'wav' || ext === 'ogg' ||
-            ext === 'oga' || ext === 'm4a' || ext === 'aac' || ext === 'opus' || ext === 'ncm') {
-          var resolvedFile = await callHost('files.data.resolve', { relativePath: entry.relativePath });
-          if (resolvedFile.ok && resolvedFile.state && resolvedFile.state.exists === true) {
-            fallbackPaths.push(resolvedFile.state.path);
-          }
-        }
-      }
-    }
-    return {
-      ok: true,
-      missing: false,
-      noDatabase: true,
-      tracks: [],
-      fallbackPaths: fallbackPaths,
-      playlists: [],
-      playlistItems: []
-    };
-  }
-  var opened = await callHost('sqlite.open', { path: dbState.path });
-  if (!opened.ok) {
-    return { ok: false, message: opened.message || '打开旧曲库数据库失败' };
-  }
-  var sessionId = opened.state && typeof opened.state.sessionId === 'string'
-    ? opened.state.sessionId
-    : '';
-  if (!sessionId) {
-    return { ok: false, message: '旧曲库数据库未返回会话 id' };
-  }
-  try {
-    var tracksRes = await queryLegacyRows(
-      sessionId,
-      'tracks',
-      'SELECT id, file_path, title, artist, album FROM tracks'
-    );
-    if (!tracksRes.ok) {
-      return tracksRes;
-    }
-    var playlistsRes = await queryLegacyRows(
-      sessionId,
-      'playlists',
-      'SELECT id, name FROM playlists'
-    );
-    if (!playlistsRes.ok) {
-      return playlistsRes;
-    }
-    var itemsRes = await queryLegacyRows(
-      sessionId,
-      'playlist_items',
-      'SELECT playlist_id, track_id, position FROM playlist_items ORDER BY playlist_id, position'
-    );
-    if (!itemsRes.ok) {
-      return itemsRes;
-    }
-    return {
-      ok: true,
-      missing: false,
-      tracks: tracksRes.rows,
-      playlists: playlistsRes.rows,
-      playlistItems: itemsRes.rows
-    };
-  } finally {
-    await callHost('sqlite.close', { id: sessionId });
-  }
-}
-
-async function importLegacyPaths(paths) {
-  var added = 0;
-  var duplicates = 0;
-  var skipped = 0;
-  var failed = 0;
-  var errors = [];
-  for (var offset = 0; offset < paths.length; offset += 100) {
-    var chunk = paths.slice(offset, offset + 100);
-    var result = await callHost('library.item.import', { paths: chunk });
-    if (!result.ok) {
-      return { ok: false, message: result.message || '导入旧曲库音频失败' };
-    }
-    var state = result.state || {};
-    added += Number(state.added) || 0;
-    duplicates += Number(state.duplicates) || 0;
-    skipped += Number(state.skipped) || 0;
-    failed += Number(state.failed) || 0;
-    if (Array.isArray(state.errors)) {
-      for (var i = 0; i < state.errors.length; i += 1) {
-        if (errors.length < 20) {
-          errors.push(String(state.errors[i]));
-        }
-      }
-    }
-  }
-  var summary = '新增 ' + added + ' 首，跳过重复 ' + duplicates + ' 首';
-  if (skipped > 0) {
-    summary += '，跳过 ' + skipped + ' 个';
-  }
-  if (failed > 0) {
-    summary += '，失败 ' + failed + ' 个';
-  }
-  return {
-    ok: true,
-    added: added,
-    duplicates: duplicates,
-    skipped: skipped,
-    failed: failed,
-    summary: summary,
-    errors: errors
-  };
-}
-
-async function resolveLibraryUris(paths) {
-  var uriByPath = {};
-  for (var offset = 0; offset < paths.length; offset += 500) {
-    var chunk = paths.slice(offset, offset + 500);
-    var result = await callHost('library.item.resolve', { paths: chunk });
-    if (!result.ok) {
-      continue;
-    }
-    var entries = result.state && Array.isArray(result.state.entries)
-      ? result.state.entries
-      : [];
-    for (var i = 0; i < entries.length; i += 1) {
-      var entry = entries[i];
-      if (!entry || typeof entry.path !== 'string') {
-        continue;
-      }
-      if (entry.item && typeof entry.item.uri === 'string' && entry.item.uri) {
-        uriByPath[entry.path] = entry.item.uri;
-      }
-    }
-  }
-  return uriByPath;
 }
 
 async function openPathAndPlay(path) {
@@ -808,7 +629,10 @@ globalThis.pluginActions = {
     if (!built.ok) {
       return { ok: false, message: built.message };
     }
-    return { state: built.state };
+    return {
+      state: built.state,
+      form: { volume: normalizePlayback(built.state.playback).volume }
+    };
   },
 
   async load_more() {
@@ -869,173 +693,6 @@ globalThis.pluginActions = {
     };
   },
 
-  async migrate_legacy() {
-    var legacy = await loadLegacyLibrary();
-    if (!legacy.ok) {
-      return { ok: false, message: legacy.message || '读取旧曲库失败' };
-    }
-    if (legacy.missing) {
-      return { toast: '没有找到旧曲库目录（music_data），无需迁移' };
-    }
-    var tracks = Array.isArray(legacy.tracks) ? legacy.tracks : [];
-    var rawPaths = [];
-    var trackPathById = {};
-    for (var t = 0; t < tracks.length; t += 1) {
-      var track = tracks[t];
-      if (!track || typeof track.file_path !== 'string' || !track.file_path) {
-        continue;
-      }
-      rawPaths.push(track.file_path);
-      if (typeof track.id === 'string' && track.id) {
-        trackPathById[track.id] = track.file_path;
-      }
-    }
-    if (Array.isArray(legacy.fallbackPaths)) {
-      for (var f = 0; f < legacy.fallbackPaths.length; f += 1) {
-        rawPaths.push(legacy.fallbackPaths[f]);
-      }
-    }
-    var paths = uniqueStrings(rawPaths);
-    if (!paths.length) {
-      return { toast: '旧曲库里没有可迁移的音频' };
-    }
-    var imported = await importLegacyPaths(paths);
-    if (!imported.ok) {
-      return { ok: false, message: imported.message || '迁移旧曲库失败' };
-    }
-    var uriByPath = await resolveLibraryUris(paths);
-
-    var legacyTracksById = {};
-    for (var i = 0; i < tracks.length; i += 1) {
-      var itemTrack = tracks[i];
-      if (!itemTrack || typeof itemTrack.id !== 'string') {
-        continue;
-      }
-      legacyTracksById[itemTrack.id] =
-        typeof itemTrack.file_path === 'string' ? itemTrack.file_path : '';
-    }
-    var rawPlaylists = Array.isArray(legacy.playlists) ? legacy.playlists : [];
-    var rawItems = Array.isArray(legacy.playlistItems) ? legacy.playlistItems : [];
-    var itemsByPlaylist = {};
-    for (var q = 0; q < rawItems.length; q += 1) {
-      var row = rawItems[q];
-      if (!row || typeof row.playlist_id !== 'string' || typeof row.track_id !== 'string') {
-        continue;
-      }
-      var trackPath = legacyTracksById[row.track_id] || '';
-      var uri = trackPath ? uriByPath[trackPath] : '';
-      if (!uri) {
-        continue;
-      }
-      if (!itemsByPlaylist[row.playlist_id]) {
-        itemsByPlaylist[row.playlist_id] = [];
-      }
-      var list = itemsByPlaylist[row.playlist_id];
-      if (list.indexOf(uri) < 0) {
-        list.push(uri);
-      }
-    }
-    var legacyPlaylists = [];
-    for (var p = 0; p < rawPlaylists.length; p += 1) {
-      var pl = rawPlaylists[p];
-      if (!pl || typeof pl.id !== 'string' || !pl.id) {
-        continue;
-      }
-      var name = typeof pl.name === 'string' && pl.name ? pl.name : '未命名歌单';
-      legacyPlaylists.push({
-        id: pl.id,
-        name: name,
-        uris: itemsByPlaylist[pl.id] ? itemsByPlaylist[pl.id] : []
-      });
-    }
-
-    var current = await loadPlaylists();
-    var usedNames = {};
-    var usedIds = {};
-    for (var c = 0; c < current.length; c += 1) {
-      usedNames[current[c].name.toLowerCase()] = true;
-      usedIds[current[c].id] = true;
-    }
-    var addedPlaylists = 0;
-    for (var lp = 0; lp < legacyPlaylists.length; lp += 1) {
-      var legacyPlaylist = legacyPlaylists[lp];
-      var nameKey = legacyPlaylist.name.toLowerCase();
-      if (usedNames[nameKey]) {
-        continue;
-      }
-      var id = legacyPlaylist.id;
-      if (!id || usedIds[id]) {
-        id = 'pl_legacy_' + Date.now() + '_' + lp;
-      }
-      current.push({ id: id, name: legacyPlaylist.name, uris: legacyPlaylist.uris.slice() });
-      usedNames[nameKey] = true;
-      usedIds[id] = true;
-      addedPlaylists += 1;
-    }
-    await savePlaylists(current);
-    var selectedId = await loadSelectedId();
-    var built = await buildState(current, selectedId);
-    if (!built.ok) {
-      return { ok: false, message: built.message };
-    }
-    var suffix = addedPlaylists > 0 ? '，新增 ' + addedPlaylists + ' 个歌单' : '';
-    return {
-      state: built.state,
-      toast: '迁移完成：' + imported.summary + suffix
-    };
-  },
-
-  async archive_legacy() {
-    var dirRes = await callHost('files.data.resolve', { relativePath: 'music_data' });
-    var dirState = dirRes.ok && dirRes.state ? dirRes.state : {};
-    if (dirState.exists !== true) {
-      return { toast: '没有可归档的旧曲库' };
-    }
-    var legacy = await loadLegacyLibrary();
-    if (!legacy.ok) {
-      return { ok: false, message: legacy.message || '读取旧曲库失败' };
-    }
-    var tracks = Array.isArray(legacy.tracks) ? legacy.tracks : [];
-    var rawPaths = [];
-    for (var t = 0; t < tracks.length; t += 1) {
-      if (tracks[t] && typeof tracks[t].file_path === 'string' && tracks[t].file_path) {
-        rawPaths.push(tracks[t].file_path);
-      }
-    }
-    if (Array.isArray(legacy.fallbackPaths)) {
-      for (var f = 0; f < legacy.fallbackPaths.length; f += 1) {
-        rawPaths.push(legacy.fallbackPaths[f]);
-      }
-    }
-    var paths = uniqueStrings(rawPaths);
-    if (paths.length) {
-      var uriByPath = await resolveLibraryUris(paths);
-      var missing = 0;
-      for (var i = 0; i < paths.length; i += 1) {
-        if (!uriByPath[paths[i]]) {
-          missing += 1;
-        }
-      }
-      if (missing > 0) {
-        return {
-          ok: false,
-          message: '还有 ' + missing + ' 首旧曲库曲目未迁入资料库，请先执行迁移'
-        };
-      }
-    }
-    var archiveName = 'music_data.archived-' + Date.now();
-    var renamed = await callHost('files.data.rename', {
-      relativePath: 'music_data',
-      newRelativePath: archiveName
-    });
-    if (!renamed.ok) {
-      return { ok: false, message: renamed.message || '归档旧曲库失败' };
-    }
-    return {
-      toast: '已归档旧曲库（' + archiveName + '），资料库曲目不受影响'
-    };
-  },
-
   async open_file(params) {
     var path = params && typeof params.path === 'string' ? params.path : '';
     var opened = await openPathAndPlay(path);
@@ -1048,6 +705,7 @@ globalThis.pluginActions = {
     }
     return {
       state: built.state,
+      form: { volume: normalizePlayback(built.state.playback).volume },
       toast: '正在播放：' + String(params && params.path ? params.path : '')
     };
   },
@@ -1073,7 +731,18 @@ globalThis.pluginActions = {
     if (!uri) {
       return { ok: false, message: '缺少曲目地址' };
     }
-    return await startPlay([uri]);
+    var uris = [];
+    var index = -1;
+    for (var i = 0; i < cachedTracks.length; i += 1) {
+      uris.push(cachedTracks[i].uri);
+      if (cachedTracks[i].uri === uri) {
+        index = i;
+      }
+    }
+    if (index < 0) {
+      return await startPlay([uri], 0);
+    }
+    return await startPlay(uris, index);
   },
 
   async play_all() {
@@ -1128,6 +797,17 @@ globalThis.pluginActions = {
 
   async seek_backward() {
     return await seekBy(-10000);
+  },
+
+  async set_volume(params) {
+    var raw = params ? params.volume : null;
+    var next = Number(raw);
+    if (raw === null || raw === '' || !isFinite(next)) {
+      return { ok: false, message: '无效的音量值' };
+    }
+    next = Math.max(0, Math.min(1, next));
+    var result = await callHost('audio.playback.set_volume', { volume: next });
+    return await applyPlaybackResult(result, '设置音量失败');
   },
 
   async volume_up() {
@@ -1326,7 +1006,8 @@ globalThis.pluginActions = {
       update.lyricSource = '';
       update.hasLyrics = false;
     }
-    return { state: update };
+    update.volume = playback.volume;
+    return { state: update, form: { volume: playback.volume } };
   }
 };
 
@@ -1349,23 +1030,16 @@ globalThis.pluginUi = {
     if (openPath) {
       await openPathAndPlay(openPath);
     }
-    var legacy = await loadLegacyLibrary();
-    var hasLegacy = false;
-    if (legacy.ok && legacy.missing !== true) {
-      var legacyTracks = Array.isArray(legacy.tracks) ? legacy.tracks : [];
-      var legacyPlaylists = Array.isArray(legacy.playlists) ? legacy.playlists : [];
-      hasLegacy =
-        legacyTracks.length > 0 ||
-        legacyPlaylists.length > 0 ||
-        (Array.isArray(legacy.fallbackPaths) && legacy.fallbackPaths.length > 0);
-    }
     var built = await buildState();
     if (!built.ok) {
       return { ok: false, message: built.message };
     }
     var state = built.state;
-    state.hasLegacyLibrary = hasLegacy;
-    return { state: state, form: { playlistName: '' } };
+    var playback = normalizePlayback(state.playback);
+    return {
+      state: state,
+      form: { playlistName: '', volume: playback.volume }
+    };
   },
 
   render(ctx) {
@@ -1391,7 +1065,6 @@ globalThis.pluginUi = {
     var progressValue = playback.durationMs > 0
       ? Math.max(0, Math.min(1, playback.positionMs / playback.durationMs))
       : 0;
-    var volumeLabel = '音量 ' + Math.round((Number(playback.volume) || 0) * 100) + '%';
     var modeLabel = playModeLabel(playback.playMode);
     var selectedLabel = state.selectedLabel || '当前歌单：未选择';
     var trackMeta = state.trackMeta || null;
@@ -1439,27 +1112,6 @@ globalThis.pluginUi = {
         variant: 'primary',
         icon: 'add',
         onTap: ui.action('import_audio')
-      }),
-      ui.button({
-        label: '迁移旧曲库',
-        variant: 'text',
-        icon: 'refresh',
-        confirm: {
-          title: '迁移旧曲库',
-          message: '把旧内置曲库里的音频导入资料库并迁移歌单；原 music_data 文件会保留。',
-          actionLabel: '开始迁移'
-        },
-        onTap: ui.action('migrate_legacy')
-      }),
-      ui.button({
-        label: '归档旧曲库',
-        variant: 'text',
-        confirm: {
-          title: '归档旧曲库',
-          message: '确认旧曲库曲目已全部迁入资料库后，把 music_data 改名为归档目录；未迁移的曲目会被拒绝归档。',
-          actionLabel: '归档'
-        },
-        onTap: ui.action('archive_legacy')
       })
     ]);
     var header = compact
@@ -1475,30 +1127,36 @@ globalThis.pluginUi = {
     return ui.column({ gap: 'lg', padding: 'md' }, [
       header,
       ui.section({ title: '正在播放' }, [
-        ui.image({
-          src: { bind: 'state.coverUri' },
-          fit: 'contain',
-          visibleIf: { path: 'state.hasCover', equals: true }
-        }),
-        ui.status({
-          text: nowPlaying,
-          tone: playback.playing ? 'primary' : 'secondary',
-          icon: playback.playing ? 'success' : 'info'
-        }),
+        ui.row({ gap: 'md', align: 'center' }, [
+          ui.image({
+            src: { bind: 'state.coverUri' },
+            width: 80,
+            height: 'sm',
+            fit: 'contain'
+          }),
+          ui.column({ gap: 'xs', flex: 1 }, [
+            ui.status({
+              text: nowPlaying,
+              tone: playback.playing ? 'primary' : 'secondary',
+              icon: playback.playing ? 'success' : 'info'
+            }),
+            ui.text({
+              text: metaLine || '当前暂无音频标签',
+              tone: 'secondary',
+              size: 'small',
+              maxLines: 2
+            })
+          ])
+        ]),
         ui.progress({ value: progressValue, label: timeLabel }),
-        ui.text({
-          text: metaLine || '当前暂无音频标签',
-          tone: 'secondary',
-          size: 'small',
-          visibleIf: { path: 'state.trackMeta', exists: true }
-        }),
-        ui.text({ text: volumeLabel, tone: 'secondary', size: 'small' }),
-        ui.button({
-          label: state.lastPlaybackLabel || '继续上次播放',
-          variant: 'secondary',
-          icon: 'play',
-          visibleIf: { path: 'state.hasLastPlayback', equals: true },
-          onTap: ui.action('resume_last')
+        ui.slider({
+          bind: 'form.volume',
+          label: '音量',
+          min: 0,
+          max: 1,
+          step: 0.01,
+          format: 'percent',
+          onChange: ui.action('set_volume', { volume: '{{form.volume}}' })
         }),
         ui.row({ gap: 'sm', wrap: true, align: 'center' }, [
           ui.button({
@@ -1536,18 +1194,92 @@ globalThis.pluginUi = {
             onTap: ui.action('seek_forward')
           }),
           ui.button({
-            label: '音量 -',
-            onTap: ui.action('volume_down')
-          }),
-          ui.button({
-            label: '音量 +',
-            onTap: ui.action('volume_up')
-          }),
-          ui.button({
             label: '播放全部',
             variant: 'secondary',
             icon: 'play',
             onTap: ui.action('play_all')
+          })
+        ]),
+        ui.button({
+          label: state.lastPlaybackLabel || '继续上次播放',
+          variant: 'text',
+          icon: 'play',
+          visibleIf: { path: 'state.hasLastPlayback', equals: true },
+          onTap: ui.action('resume_last')
+        })
+      ]),
+      ui.section({ title: '曲目（' + tracks.length + '）' }, [
+        ui.text({
+          text: '音频文件与条目保存在资料库（支持 ncm 自动解密）；歌单只引用条目地址，不复制文件。',
+          tone: 'secondary',
+          size: 'small'
+        }),
+        ui.list({
+          items: { bind: 'state.tracks' },
+          keyField: 'uri',
+          emptyText: '资料库还没有音频，点击「导入音频」添加。',
+          item: ui.column({ gap: 'sm' }, [
+            ui.row({ gap: 'sm', align: 'center' }, [
+              ui.column({ gap: 'xs', flex: 1 }, [
+                ui.text({
+                  text: { bind: 'item.fileName' },
+                  weight: 'medium',
+                  maxLines: 1
+                }),
+                ui.text({
+                  text: { bind: 'item.meta' },
+                  tone: 'secondary',
+                  size: 'small',
+                  maxLines: 1
+                })
+              ]),
+              ui.button({
+                label: '播放',
+                variant: 'primary',
+                icon: 'play',
+                compact: true,
+                onTap: ui.action('play_track', { uri: '{{item.uri}}' })
+              })
+            ]),
+            ui.row({ gap: 'xs', align: 'center', wrap: true }, [
+              ui.button({
+                label: '加入歌单',
+                variant: 'text',
+                icon: 'add',
+                compact: true,
+                onTap: ui.action('add_to_playlist', { uri: '{{item.uri}}' })
+              }),
+              ui.button({
+                label: '移出歌单',
+                variant: 'text',
+                compact: true,
+                onTap: ui.action('remove_from_playlist', {
+                  uri: '{{item.uri}}'
+                })
+              }),
+              ui.button({
+                label: '移除',
+                variant: 'danger',
+                icon: 'delete',
+                compact: true,
+                confirm: {
+                  title: '移除音频',
+                  message: '将从资料库移除该音频并清理歌单里的引用；被日记引用的条目会被拒绝。',
+                  actionLabel: '移除'
+                },
+                onTap: ui.action('remove_track', { uri: '{{item.uri}}' })
+              })
+            ]),
+            ui.divider()
+          ])
+        }),
+        ui.row({ gap: 'sm', justify: 'center', align: 'center' }, [
+          ui.button({
+            label: '加载更多曲目',
+            variant: 'text',
+            icon: 'refresh',
+            visibleIf: { path: 'state.hasMore', equals: true },
+            onTap: ui.action('load_more')
           })
         ])
       ]),
@@ -1579,70 +1311,6 @@ globalThis.pluginUi = {
           })
         ]
       ),
-      ui.section({ title: '曲目（' + tracks.length + '）' }, [
-        ui.text({
-          text: '音频文件与条目保存在资料库（支持 ncm 自动解密）；歌单只引用条目地址，不复制文件。',
-          tone: 'secondary',
-          size: 'small'
-        }),
-        ui.list({
-          items: { bind: 'state.tracks' },
-          keyField: 'uri',
-          emptyText: '资料库还没有音频，点击「导入音频」添加。',
-          item: ui.row({ gap: 'sm', align: 'center', justify: 'spaceBetween' }, [
-            ui.column({ gap: 'xs', flex: 1 }, [
-              ui.text({ text: { bind: 'item.fileName' }, weight: 'medium' }),
-              ui.text({
-                text: { bind: 'item.meta' },
-                tone: 'secondary',
-                size: 'small'
-              })
-            ]),
-            ui.row({ gap: 'xs', align: 'center', wrap: true }, [
-              ui.button({
-                label: '播放',
-                icon: 'play',
-                compact: true,
-                onTap: ui.action('play_track', { uri: '{{item.uri}}' })
-              }),
-              ui.button({
-                label: '加入歌单',
-                icon: 'add',
-                compact: true,
-                onTap: ui.action('add_to_playlist', { uri: '{{item.uri}}' })
-              }),
-              ui.button({
-                label: '移出歌单',
-                compact: true,
-                onTap: ui.action('remove_from_playlist', {
-                  uri: '{{item.uri}}'
-                })
-              }),
-              ui.button({
-                label: '移除',
-                variant: 'danger',
-                icon: 'delete',
-                compact: true,
-                confirm: {
-                  title: '移除音频',
-                  message: '将从资料库移除该音频并清理歌单里的引用；被日记引用的条目会被拒绝。',
-                  actionLabel: '移除'
-                },
-                onTap: ui.action('remove_track', { uri: '{{item.uri}}' })
-              })
-            ])
-          ])
-        }),
-        ui.row({ gap: 'sm', justify: 'center', align: 'center' }, [
-          ui.button({
-            label: '加载更多曲目',
-            variant: 'text',
-            icon: 'refresh',
-            visibleIf: { path: 'state.hasMore', equals: true },
-            onTap: ui.action('load_more')
-          })
-        ])
-      ]),
       ui.section({ title: '歌单' }, [
         ui.row({ gap: 'sm', align: 'end' }, [
           ui.textField({
