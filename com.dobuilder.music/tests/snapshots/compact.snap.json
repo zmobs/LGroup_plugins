@@ -1,0 +1,506 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "size": "title",
+          "text": "音乐",
+          "type": "text",
+          "weight": "bold"
+        },
+        {
+          "align": "center",
+          "children": [
+            {
+              "icon": "refresh",
+              "label": "刷新",
+              "onTap": {
+                "action": "refresh",
+                "params": {}
+              },
+              "type": "button",
+              "variant": "text"
+            },
+            {
+              "icon": "add",
+              "label": "导入音频",
+              "onTap": {
+                "action": "import_audio",
+                "params": {}
+              },
+              "type": "button",
+              "variant": "primary"
+            }
+          ],
+          "gap": "sm",
+          "type": "row",
+          "wrap": true
+        }
+      ],
+      "gap": "sm",
+      "type": "column"
+    },
+    {
+      "children": [
+        {
+          "align": "center",
+          "children": [
+            {
+              "fit": "contain",
+              "height": "sm",
+              "src": {
+                "bind": "state.coverUri"
+              },
+              "type": "image",
+              "width": 80
+            },
+            {
+              "children": [
+                {
+                  "icon": "info",
+                  "text": "未播放",
+                  "tone": "secondary",
+                  "type": "status"
+                },
+                {
+                  "maxLines": 2,
+                  "size": "small",
+                  "text": "当前暂无音频标签",
+                  "tone": "secondary",
+                  "type": "text"
+                }
+              ],
+              "flex": 1,
+              "gap": "xs",
+              "type": "column"
+            }
+          ],
+          "gap": "md",
+          "type": "row"
+        },
+        {
+          "label": "0:00 / 3:00",
+          "type": "progress",
+          "value": 0
+        },
+        {
+          "bind": "form.volume",
+          "format": "percent",
+          "label": "音量",
+          "max": 1,
+          "min": 0,
+          "onChange": {
+            "action": "set_volume",
+            "params": {
+              "volume": "{{form.volume}}"
+            }
+          },
+          "step": 0.01,
+          "type": "slider"
+        },
+        {
+          "align": "center",
+          "children": [
+            {
+              "icon": "play",
+              "label": "播放",
+              "onTap": {
+                "action": "toggle_play",
+                "params": {}
+              },
+              "type": "button",
+              "variant": "primary"
+            },
+            {
+              "icon": "previous",
+              "label": "上一首",
+              "onTap": {
+                "action": "previous_track",
+                "params": {}
+              },
+              "type": "button"
+            },
+            {
+              "icon": "next",
+              "label": "下一首",
+              "onTap": {
+                "action": "next_track",
+                "params": {}
+              },
+              "type": "button"
+            },
+            {
+              "icon": "stop",
+              "label": "停止",
+              "onTap": {
+                "action": "stop_play",
+                "params": {}
+              },
+              "type": "button"
+            },
+            {
+              "icon": "refresh",
+              "label": "播放模式：列表循环",
+              "onTap": {
+                "action": "cycle_play_mode",
+                "params": {}
+              },
+              "type": "button"
+            },
+            {
+              "label": "后退 10 秒",
+              "onTap": {
+                "action": "seek_backward",
+                "params": {}
+              },
+              "type": "button"
+            },
+            {
+              "label": "前进 10 秒",
+              "onTap": {
+                "action": "seek_forward",
+                "params": {}
+              },
+              "type": "button"
+            },
+            {
+              "icon": "play",
+              "label": "播放全部",
+              "onTap": {
+                "action": "play_all",
+                "params": {}
+              },
+              "type": "button",
+              "variant": "secondary"
+            }
+          ],
+          "gap": "sm",
+          "type": "row",
+          "wrap": true
+        },
+        {
+          "icon": "play",
+          "label": "继续上次播放",
+          "onTap": {
+            "action": "resume_last",
+            "params": {}
+          },
+          "type": "button",
+          "variant": "text",
+          "visibleIf": {
+            "equals": true,
+            "path": "state.hasLastPlayback"
+          }
+        }
+      ],
+      "title": "正在播放",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "size": "small",
+          "text": "音频文件与条目保存在资料库（支持 ncm 自动解密）；歌单只引用条目地址，不复制文件。",
+          "tone": "secondary",
+          "type": "text"
+        },
+        {
+          "emptyText": "资料库还没有音频，点击「导入音频」添加。",
+          "item": {
+            "children": [
+              {
+                "align": "center",
+                "children": [
+                  {
+                    "children": [
+                      {
+                        "maxLines": 1,
+                        "text": {
+                          "bind": "item.fileName"
+                        },
+                        "type": "text",
+                        "weight": "medium"
+                      },
+                      {
+                        "maxLines": 1,
+                        "size": "small",
+                        "text": {
+                          "bind": "item.meta"
+                        },
+                        "tone": "secondary",
+                        "type": "text"
+                      }
+                    ],
+                    "flex": 1,
+                    "gap": "xs",
+                    "type": "column"
+                  },
+                  {
+                    "compact": true,
+                    "icon": "play",
+                    "label": "播放",
+                    "onTap": {
+                      "action": "play_track",
+                      "params": {
+                        "uri": "{{item.uri}}"
+                      }
+                    },
+                    "type": "button",
+                    "variant": "primary"
+                  }
+                ],
+                "gap": "sm",
+                "type": "row"
+              },
+              {
+                "align": "center",
+                "children": [
+                  {
+                    "compact": true,
+                    "icon": "add",
+                    "label": "加入歌单",
+                    "onTap": {
+                      "action": "add_to_playlist",
+                      "params": {
+                        "uri": "{{item.uri}}"
+                      }
+                    },
+                    "type": "button",
+                    "variant": "text"
+                  },
+                  {
+                    "compact": true,
+                    "label": "移出歌单",
+                    "onTap": {
+                      "action": "remove_from_playlist",
+                      "params": {
+                        "uri": "{{item.uri}}"
+                      }
+                    },
+                    "type": "button",
+                    "variant": "text"
+                  },
+                  {
+                    "compact": true,
+                    "confirm": {
+                      "actionLabel": "移除",
+                      "message": "将从资料库移除该音频并清理歌单里的引用；被日记引用的条目会被拒绝。",
+                      "title": "移除音频"
+                    },
+                    "icon": "delete",
+                    "label": "移除",
+                    "onTap": {
+                      "action": "remove_track",
+                      "params": {
+                        "uri": "{{item.uri}}"
+                      }
+                    },
+                    "type": "button",
+                    "variant": "danger"
+                  }
+                ],
+                "gap": "xs",
+                "type": "row",
+                "wrap": true
+              },
+              {
+                "type": "divider"
+              }
+            ],
+            "gap": "sm",
+            "type": "column"
+          },
+          "items": {
+            "bind": "state.tracks"
+          },
+          "keyField": "uri",
+          "type": "list"
+        },
+        {
+          "align": "center",
+          "children": [
+            {
+              "icon": "refresh",
+              "label": "加载更多曲目",
+              "onTap": {
+                "action": "load_more",
+                "params": {}
+              },
+              "type": "button",
+              "variant": "text",
+              "visibleIf": {
+                "equals": true,
+                "path": "state.hasMore"
+              }
+            }
+          ],
+          "gap": "sm",
+          "justify": "center",
+          "type": "row"
+        }
+      ],
+      "title": "曲目（2）",
+      "type": "section"
+    },
+    {
+      "children": [
+        {
+          "align": "center",
+          "size": "title",
+          "text": "（纯音乐）",
+          "type": "text",
+          "weight": "medium"
+        },
+        {
+          "emptyText": "没有歌词",
+          "item": {
+            "align": "start",
+            "children": [
+              {
+                "size": "small",
+                "text": {
+                  "bind": "item.timeLabel"
+                },
+                "tone": "secondary",
+                "type": "text",
+                "width": 56
+              },
+              {
+                "flex": 1,
+                "text": {
+                  "bind": "item.text"
+                },
+                "type": "text"
+              }
+            ],
+            "gap": "sm",
+            "type": "row"
+          },
+          "items": {
+            "bind": "state.lyrics"
+          },
+          "keyField": "id",
+          "type": "list"
+        }
+      ],
+      "title": "歌词",
+      "type": "section",
+      "visibleIf": {
+        "equals": true,
+        "path": "state.hasLyrics"
+      }
+    },
+    {
+      "children": [
+        {
+          "align": "end",
+          "children": [
+            {
+              "bind": "form.playlistName",
+              "label": "新建歌单",
+              "maxLength": 40,
+              "placeholder": "歌单名称",
+              "type": "textField"
+            },
+            {
+              "icon": "add",
+              "label": "创建",
+              "onTap": {
+                "action": "create_playlist",
+                "params": {
+                  "name": "{{form.playlistName}}"
+                }
+              },
+              "type": "button"
+            }
+          ],
+          "gap": "sm",
+          "type": "row"
+        },
+        {
+          "size": "small",
+          "text": "当前歌单：未选择（新建或「设为当前」后，可把曲目加入歌单）",
+          "tone": "secondary",
+          "type": "text"
+        },
+        {
+          "emptyText": "还没有歌单；创建后可把曲目加入歌单，或直接播放歌单。",
+          "item": {
+            "align": "center",
+            "children": [
+              {
+                "flex": 1,
+                "text": {
+                  "bind": "item.label"
+                },
+                "type": "text"
+              },
+              {
+                "align": "center",
+                "children": [
+                  {
+                    "compact": true,
+                    "icon": "play",
+                    "label": "播放",
+                    "onTap": {
+                      "action": "play_playlist",
+                      "params": {
+                        "id": "{{item.id}}"
+                      }
+                    },
+                    "type": "button"
+                  },
+                  {
+                    "compact": true,
+                    "label": "设为当前",
+                    "onTap": {
+                      "action": "select_playlist",
+                      "params": {
+                        "id": "{{item.id}}"
+                      }
+                    },
+                    "type": "button"
+                  },
+                  {
+                    "compact": true,
+                    "confirm": {
+                      "actionLabel": "删除",
+                      "message": "只删除歌单分组，音频仍保留在资料库。",
+                      "title": "删除歌单"
+                    },
+                    "icon": "delete",
+                    "label": "删除",
+                    "onTap": {
+                      "action": "delete_playlist",
+                      "params": {
+                        "id": "{{item.id}}"
+                      }
+                    },
+                    "type": "button",
+                    "variant": "danger"
+                  }
+                ],
+                "gap": "xs",
+                "type": "row",
+                "wrap": true
+              }
+            ],
+            "gap": "sm",
+            "justify": "spaceBetween",
+            "type": "row"
+          },
+          "items": {
+            "bind": "state.playlists"
+          },
+          "keyField": "id",
+          "type": "list"
+        }
+      ],
+      "title": "歌单",
+      "type": "section"
+    }
+  ],
+  "gap": "lg",
+  "padding": "md",
+  "type": "column"
+}

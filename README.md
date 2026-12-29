@@ -26,6 +26,9 @@ lg-plugin/
 - 不再维护 `index.json`；发布脚本按目录枚举，`pluginctl pack` 只收集 manifest
   引用到的运行时文件。
 - 新增插件：直接在根目录建 `<manifest.id>/`；`LGroup/desktop/plugin-template` 可复制。
+- 自动化测试：共享工具在 `_testkit/`，插件测试放 `<插件>/tests/*.test.mjs`；示例见
+  `com.dobuilder.music/tests/`。运行 `pluginctl test <插件目录>` 或
+  `pluginctl test --all --plugin-root ..\lg-plugin`。
 
 ## 发布
 
@@ -33,6 +36,7 @@ lg-plugin/
 
 ```bash
 pluginctl validate ./com.dobuilder.motto
+pluginctl test ./com.dobuilder.motto
 pluginctl ship ./com.dobuilder.motto --version 1.0.2
 ```
 
