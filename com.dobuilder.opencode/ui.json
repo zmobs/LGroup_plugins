@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "OpenCode 工具",
+  "title": "OpenCode 额度",
   "onLoad": {
     "action": "opencode_tool.load"
   },
@@ -249,3 +249,4 @@
     ]
   }
 }
+
