@@ -7,6 +7,7 @@ export {
 } from './harness.mjs';
 export {
   createAudioPlaybackHost,
+  createBrowserHost,
   createFilePickerHost,
   createLibraryHost,
   mergeHostActions,

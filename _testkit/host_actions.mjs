@@ -314,6 +314,119 @@ export function createFilePickerHost(options = {}) {
   };
 }
 
+export function createBrowserHost(options = {}) {
+  let opened = false;
+  let url = '';
+  let title = '';
+  let isLoading = false;
+  let canGoBack = false;
+  let canGoForward = false;
+  let engine = options.engine || 'CEF';
+  let cefAvailable = options.cefAvailable !== false;
+
+  const state = () => ({
+    opened,
+    url,
+    title,
+    isLoading,
+    canGoBack,
+    canGoForward,
+  });
+
+  const result = (extraState = {}) => ({
+    ok: true,
+    state: { ...state(), ...extraState },
+    form: {},
+  });
+
+  const actions = {
+    'browser.status': () => ({
+      ok: true,
+      state: {
+        engine,
+        cefAvailable,
+        cefComponentInstalled: cefAvailable,
+        cefSupported: cefAvailable,
+      },
+      form: {},
+    }),
+    'browser.state': () => result(),
+    'browser.open': (params) => {
+      if (!params || typeof params.url !== 'string' || !params.url.trim()) {
+        return failure('bad_params', '缺少 url');
+      }
+      opened = true;
+      url = params.url.trim();
+      title = typeof params.title === 'string' ? params.title : '';
+      isLoading = true;
+      canGoBack = false;
+      canGoForward = false;
+      return result();
+    },
+    'browser.navigate': (params) => {
+      if (!opened) {
+        return failure('browser_not_open', '浏览器尚未打开');
+      }
+      if (!params || typeof params.url !== 'string' || !params.url.trim()) {
+        return failure('bad_params', '缺少 url');
+      }
+      url = params.url.trim();
+      isLoading = true;
+      canGoForward = false;
+      return result();
+    },
+    'browser.close': () => {
+      opened = false;
+      isLoading = false;
+      canGoBack = false;
+      canGoForward = false;
+      return result();
+    },
+    'browser.history': (params) => {
+      if (!opened) {
+        return failure('browser_not_open', '浏览器尚未打开');
+      }
+      const op = params && params.op;
+      if (op !== 'back' && op !== 'forward' && op !== 'reload') {
+        return failure('bad_params', 'op 只支持 back / forward / reload');
+      }
+      if (op === 'reload') {
+        isLoading = true;
+      }
+      return result({ historyOp: op });
+    },
+  };
+
+  return {
+    actions,
+    state,
+    setLoading(value) {
+      isLoading = Boolean(value);
+      return state();
+    },
+    setTitle(value) {
+      title = String(value || '');
+      return state();
+    },
+    setHistory({ back, forward } = {}) {
+      if (typeof back === 'boolean') {
+        canGoBack = back;
+      }
+      if (typeof forward === 'boolean') {
+        canGoForward = forward;
+      }
+      return state();
+    },
+    simulateClosed() {
+      opened = false;
+      isLoading = false;
+      canGoBack = false;
+      canGoForward = false;
+      return state();
+    },
+  };
+}
+
 export function mergeHostActions(...sources) {
   const merged = {};
   for (const source of sources) {

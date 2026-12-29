@@ -29,7 +29,7 @@ await harness.emitEvent('playback', { playing: true });
 - `createPluginHarness(options)`：在 `node:vm` 沙箱里加载 `manifest.runtime.entry`，提供
   `onLoad` / `render` / `dispatchAction` / `dispatchActionRef` / `emitEvent` / `tap` /
   `setForm`，并记录 `hostCalls` 与 `unsupportedHostCalls`。
-- `createAudioPlaybackHost()` / `createLibraryHost()` / `createFilePickerHost()` / `mergeHostActions()`
+- `createAudioPlaybackHost()` / `createLibraryHost()` / `createBrowserHost()` / `createFilePickerHost()` / `mergeHostActions()`
   ：常用能力域的 fake host action；测试未提供的宿主动作会记入 `unsupportedHostCalls`。
 - `findByType` / `findByText` / `findByTestKey` / `findNodes` / `collectActionIds` /
   `assertNoActions`：组件树查询与动作断言。
