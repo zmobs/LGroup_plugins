@@ -37,6 +37,7 @@ await harness.emitEvent('playback', { playing: true });
   ：树快照断言；运行 `UPDATE_SNAPSHOTS=1 node --test tests` 或 `pluginctl test <目录> --update-snapshots`
   生成/更新。
 - `UI_TYPES`：与宿主 `kPluginComponents` 对齐的组件白名单，render 会校验未知组件。
+- `node _testkit/run_all.mjs`：枚举仓库内所有插件的 `tests/*.test.mjs` 并统一运行（CI 用）。
 
 ## 约束
 
