@@ -468,6 +468,36 @@ async function applyPlaybackResult(result, failureText) {
   return stateWithPlayback(built, result.state);
 }
 
+// 以资料库曲目列表作为播放队列，从指定曲目开始；列表里找不到时才退化为单曲队列。
+async function playFromList(uri, positionMs) {
+  var uris = [];
+  var index = -1;
+  for (var i = 0; i < cachedTracks.length; i += 1) {
+    uris.push(cachedTracks[i].uri);
+    if (cachedTracks[i].uri === uri) {
+      index = i;
+    }
+  }
+  if (index < 0) {
+    var fresh = await fetchTracks(0, TRACK_PAGE_SIZE);
+    if (fresh.ok) {
+      cachedTracks = fresh.tracks;
+      cachedHasMore = fresh.hasMore;
+      uris = [];
+      for (var j = 0; j < cachedTracks.length; j += 1) {
+        uris.push(cachedTracks[j].uri);
+        if (cachedTracks[j].uri === uri) {
+          index = j;
+        }
+      }
+    }
+  }
+  if (index < 0) {
+    return await startPlay([uri], 0, positionMs);
+  }
+  return await startPlay(uris, index, positionMs);
+}
+
 async function openPathAndPlay(path) {
   var normalized = typeof path === 'string' ? path.trim() : '';
   if (!normalized) {
@@ -503,17 +533,14 @@ async function openPathAndPlay(path) {
   if (!uri) {
     return { ok: false, message: '无法在资料库中定位该音频' };
   }
-  var played = await callHost('audio.playback.play', {
-    items: [uri],
-    startIndex: 0
-  });
-  if (!played.ok) {
-    return { ok: false, message: played.message || '播放失败' };
+  var played = await playFromList(uri, 0);
+  if (!played || !played.state) {
+    return { ok: false, message: (played && played.message) || '播放失败' };
   }
   return {
     ok: true,
     uri: uri,
-    playback: normalizePlayback(played.state)
+    playback: normalizePlayback(played.state.playback)
   };
 }
 
@@ -641,15 +668,39 @@ globalThis.pluginActions = {
 
   async resume_last() {
     var last = await loadLastPlayback();
-    if (!last.queue.length || !last.uri) {
+    if (!last.uri) {
       return { toast: '没有上次播放记录' };
     }
-    var index = last.queue.indexOf(last.uri);
+    var queue = last.queue;
+    var index = queue.indexOf(last.uri);
+    // 兼容旧版本保存下来的单曲队列：恢复时补成完整曲目列表。
+    if (queue.length <= 1) {
+      var fresh = await fetchTracks(0, TRACK_PAGE_SIZE);
+      if (fresh.ok) {
+        cachedTracks = fresh.tracks;
+        cachedHasMore = fresh.hasMore;
+        var uris = [];
+        var found = -1;
+        for (var i = 0; i < cachedTracks.length; i += 1) {
+          uris.push(cachedTracks[i].uri);
+          if (cachedTracks[i].uri === last.uri) {
+            found = i;
+          }
+        }
+        if (found >= 0) {
+          queue = uris;
+          index = found;
+        }
+      }
+    }
+    if (!queue.length) {
+      return { toast: '没有上次播放记录' };
+    }
     if (index < 0) {
       index = 0;
     }
     var result = await callHost('audio.playback.play', {
-      items: last.queue,
+      items: queue,
       startIndex: index,
       positionMs: Math.max(0, Math.floor(Number(last.positionMs) || 0))
     });
@@ -731,18 +782,7 @@ globalThis.pluginActions = {
     if (!uri) {
       return { ok: false, message: '缺少曲目地址' };
     }
-    var uris = [];
-    var index = -1;
-    for (var i = 0; i < cachedTracks.length; i += 1) {
-      uris.push(cachedTracks[i].uri);
-      if (cachedTracks[i].uri === uri) {
-        index = i;
-      }
-    }
-    if (index < 0) {
-      return await startPlay([uri], 0);
-    }
-    return await startPlay(uris, index);
+    return await playFromList(uri, 0);
   },
 
   async play_all() {
@@ -1060,6 +1100,9 @@ globalThis.pluginUi = {
     var nowPlaying = currentName
       ? (playback.playing ? '正在播放：' : '已暂停：') + currentName
       : (playback.initialized ? '已装载播放队列' : '未播放');
+    var queueLabel = playback.queueLength > 0
+      ? '播放队列：' + playback.queueLength + ' 首'
+      : '播放队列为空';
     var timeLabel = formatDuration(playback.positionMs) + ' / ' +
       formatDuration(playback.durationMs);
     var progressValue = playback.durationMs > 0
@@ -1139,6 +1182,11 @@ globalThis.pluginUi = {
               text: nowPlaying,
               tone: playback.playing ? 'primary' : 'secondary',
               icon: playback.playing ? 'success' : 'info'
+            }),
+            ui.text({
+              text: queueLabel,
+              tone: 'secondary',
+              size: 'small'
             }),
             ui.text({
               text: metaLine || '当前暂无音频标签',

@@ -137,6 +137,49 @@ test('播放结束后事件会把界面状态切换为已暂停', async () => {
   assert.match(status.text, /已暂停：晚风\.mp3/);
 });
 
+test('从外部打开单首音频时以完整曲目列表入队并从该曲目开始', async () => {
+  const { harness, audio } = await openHarness();
+  const result = await harness.dispatchAction('open_file', {
+    path: 'C:/library/song-2.mp3',
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(audio.queue(), [
+    'library://item/song-1',
+    'library://item/song-2',
+  ]);
+  const playCall = harness.hostCalls
+    .filter((call) => call.action === 'audio.playback.play')
+    .pop();
+  assert.equal(playCall.params.startIndex, 1);
+  assert.equal(result.state.playback.queueLength, 2);
+});
+
+test('继续上次播放时把旧版单曲队列补成完整曲目列表', async () => {
+  const fixture = createFixture();
+  const harness = await createPluginHarness({
+    pluginDir: MUSIC_DIR,
+    hostActions: fixture.hostActions,
+    meta: { params: {} },
+    storage: {
+      lastQueue: ['library://item/song-2'],
+      lastUri: 'library://item/song-2',
+      lastPositionMs: 1234,
+    },
+  });
+  await harness.onLoad();
+  const result = await harness.dispatchAction('resume_last');
+  assert.equal(result.ok, true);
+  assert.deepEqual(fixture.audio.queue(), [
+    'library://item/song-1',
+    'library://item/song-2',
+  ]);
+  const playCall = harness.hostCalls
+    .filter((call) => call.action === 'audio.playback.play')
+    .pop();
+  assert.equal(playCall.params.startIndex, 1);
+  assert.equal(playCall.params.positionMs, 1234);
+});
+
 test('未开始播放时设置音量仍会调用宿主动作并同步表单', async () => {
   const { harness, audio } = await openHarness();
   assert.equal(audio.state().initialized, false);

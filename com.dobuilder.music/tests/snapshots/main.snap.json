@@ -65,6 +65,12 @@
                   "type": "status"
                 },
                 {
+                  "size": "small",
+                  "text": "播放队列为空",
+                  "tone": "secondary",
+                  "type": "text"
+                },
+                {
                   "maxLines": 2,
                   "size": "small",
                   "text": "当前暂无音频标签",

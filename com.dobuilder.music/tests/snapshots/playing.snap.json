@@ -65,6 +65,12 @@
                   "type": "status"
                 },
                 {
+                  "size": "small",
+                  "text": "播放队列：2 首",
+                  "tone": "secondary",
+                  "type": "text"
+                },
+                {
                   "maxLines": 2,
                   "size": "small",
                   "text": "《晚风》 · 歌手甲 · 专辑：专辑一",
