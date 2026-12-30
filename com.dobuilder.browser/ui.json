@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "浏览器",
   "onLoad": {
-    "action": "browser_ui.load"
+    "action": "load"
   },
   "subscriptions": [
     {
@@ -10,7 +10,7 @@
       "source": "browser.session",
       "channel": "com.dobuilder.browser",
       "onEvent": {
-        "action": "browser_ui.on_event"
+        "action": "on_event"
       }
     }
   ],
@@ -41,7 +41,7 @@
             "label": "前往",
             "variant": "primary",
             "onTap": {
-              "action": "browser_ui.go",
+              "action": "go",
               "params": {
                 "url": "{{form.url}}"
               }
@@ -60,7 +60,7 @@
             "variant": "secondary",
             "size": "sm",
             "onTap": {
-              "action": "browser_ui.back"
+              "action": "back"
             }
           },
           {
@@ -69,7 +69,7 @@
             "variant": "secondary",
             "size": "sm",
             "onTap": {
-              "action": "browser_ui.forward"
+              "action": "forward"
             }
           },
           {
@@ -78,7 +78,7 @@
             "variant": "secondary",
             "size": "sm",
             "onTap": {
-              "action": "browser_ui.reload"
+              "action": "reload"
             }
           },
           {
@@ -87,7 +87,7 @@
             "variant": "text",
             "size": "sm",
             "onTap": {
-              "action": "browser_ui.refresh"
+              "action": "refresh"
             }
           },
           {
@@ -100,7 +100,7 @@
               "equals": true
             },
             "onTap": {
-              "action": "browser_ui.close"
+              "action": "close"
             }
           }
         ]

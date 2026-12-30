@@ -31,13 +31,13 @@
     "entry": "main.js"
   },
   "actions": [
-    "browser_ui.load",
-    "browser_ui.go",
-    "browser_ui.back",
-    "browser_ui.forward",
-    "browser_ui.reload",
-    "browser_ui.refresh",
-    "browser_ui.close",
-    "browser_ui.on_event"
+    "load",
+    "go",
+    "back",
+    "forward",
+    "reload",
+    "refresh",
+    "close",
+    "on_event"
   ]
 }

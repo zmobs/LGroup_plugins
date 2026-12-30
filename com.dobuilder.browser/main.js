@@ -39,7 +39,7 @@ async function openOrNavigate(url) {
   return await plugin.call('browser.open', {
     url: url,
     title: 'LGroup 浏览器',
-    engine: 'cef'
+    engine: 'auto'
   });
 }
 
