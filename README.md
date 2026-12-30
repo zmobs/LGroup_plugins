@@ -10,6 +10,7 @@ lg-plugin/
   com.dobuilder.cleaner/        # 一个插件一个目录，目录名 = manifest.id
   com.dobuilder.deepseek_peak/
   com.dobuilder.hosts/
+  com.dobuilder.js_console/      # JS 控制台（声明式界面 + 宿主 js_console.* 动作）
   com.dobuilder.keyboard_music/
   com.dobuilder.motto/
   com.dobuilder.music/

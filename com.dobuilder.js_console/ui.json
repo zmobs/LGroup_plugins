@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "title": "JS 控制台",
+  "onLoad": {
+    "action": "js_console.load"
+  },
+  "root": {
+    "type": "column",
+    "gap": "lg",
+    "children": [
+      {
+        "type": "text",
+        "text": "应用内 QuickJS 命令行：表达式直接求值，语句按原样执行；括号、引号或块注释没闭合时自动续行。每个会话是一个常驻运行时，变量和函数在命令之间保留。",
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "text",
+        "text": {
+          "bind": "state.statusText"
+        },
+        "tone": "secondary",
+        "size": "small"
+      },
+      {
+        "type": "section",
+        "title": "输出",
+        "description": "只显示最近 300 行；清屏只清输出，重置会话会销毁当前运行时。",
+        "children": [
+          {
+            "type": "list",
+            "testKey": "js-console-output",
+            "items": {
+              "bind": "state.lines"
+            },
+            "keyField": "id",
+            "emptyText": "还没有执行记录。输入 JavaScript 表达式或语句后点击「执行」。",
+            "item": {
+              "type": "text",
+              "text": {
+                "bind": "item.text"
+              },
+              "tone": {
+                "bind": "item.tone"
+              },
+              "fontFamily": {
+                "bind": "state.consoleFontFamily"
+              },
+              "fontSize": {
+                "bind": "state.consoleFontSize"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "输入",
+        "children": [
+          {
+            "type": "codeEditor",
+            "testKey": "js-console-input",
+            "bind": "form.input",
+            "label": "JavaScript",
+            "placeholder": "输入表达式或语句，例如 1 + 2，然后点击「执行」",
+            "minLines": 3,
+            "maxLines": 8
+          },
+          {
+            "type": "row",
+            "gap": "sm",
+            "justify": "end",
+            "children": [
+              {
+                "type": "button",
+                "label": "执行",
+                "variant": "primary",
+                "icon": "play",
+                "onTap": {
+                  "action": "js_console.submit",
+                  "params": {
+                    "input": "{{form.input}}"
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "清屏",
+                "variant": "secondary",
+                "icon": "delete",
+                "onTap": {
+                  "action": "js_console.clear"
+                }
+              },
+              {
+                "type": "button",
+                "label": "重置会话",
+                "variant": "secondary",
+                "icon": "refresh",
+                "confirm": {
+                  "title": "重置会话",
+                  "message": "会销毁当前 QuickJS 运行时，已定义的变量和函数都会丢失；历史命令仍会保留。",
+                  "actionLabel": "重置"
+                },
+                "onTap": {
+                  "action": "js_console.reset"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "section",
+        "title": "历史命令",
+        "description": "最近 50 条，最新在上；点击一条可回填到输入框。",
+        "children": [
+          {
+            "type": "list",
+            "testKey": "js-console-history",
+            "items": {
+              "bind": "state.history"
+            },
+            "keyField": "id",
+            "emptyText": "还没有历史命令。",
+            "item": {
+              "type": "text",
+              "text": {
+                "bind": "item.text"
+              },
+              "tone": "secondary",
+              "fontFamily": {
+                "bind": "state.consoleFontFamily"
+              },
+              "fontSize": {
+                "bind": "state.consoleFontSize"
+              },
+              "maxLines": 3,
+              "onTap": {
+                "action": "js_console.recall",
+                "params": {
+                  "text": "{{item.value}}"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
