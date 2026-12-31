@@ -147,7 +147,7 @@ function formatDuration(ms) {
 
 function parseTracksResult(result) {
   if (!result.ok) {
-    return { ok: false, message: result.message || '读取资料库失败' };
+      return { ok: false, message: result.message || '读取插件私有空间失败' };
   }
   var state = result.state || {};
   var items = Array.isArray(state.items) ? state.items : [];
@@ -787,7 +787,7 @@ globalThis.pluginActions = {
 
   async play_all() {
     if (!cachedTracks.length) {
-      return { toast: '资料库还没有音频' };
+        return { toast: '插件私有空间还没有音频' };
     }
     var uris = [];
     for (var i = 0; i < cachedTracks.length; i += 1) {
@@ -1258,14 +1258,14 @@ globalThis.pluginUi = {
       ]),
       ui.section({ title: '曲目（' + tracks.length + '）' }, [
         ui.text({
-          text: '音频文件与条目保存在资料库（支持 ncm 自动解密）；歌单只引用条目地址，不复制文件。',
+          text: '音频文件保存在本插件的私有沙盒目录（资料库插件的 plugins/ 下，支持 ncm 自动解密），默认不出现在资料库；歌单只引用条目地址，不复制文件。',
           tone: 'secondary',
           size: 'small'
         }),
         ui.list({
           items: { bind: 'state.tracks' },
           keyField: 'uri',
-          emptyText: '资料库还没有音频，点击「导入音频」添加。',
+          emptyText: '插件私有空间还没有音频，点击「导入音频」添加。',
           item: ui.column({ gap: 'sm' }, [
             ui.row({ gap: 'sm', align: 'center' }, [
               ui.column({ gap: 'xs', flex: 1 }, [
