@@ -76,9 +76,9 @@
                 }
               },
               {
-                "label": "启用",
-                "variant": "text",
-                "onTap": {
+                "type": "switch",
+                "bind": "item.enabled",
+                "onChange": {
                   "action": "startup.set_enabled",
                   "params": {
                     "item": {
@@ -90,35 +90,8 @@
                       "approvedLocation": "{{item.approvedLocation}}",
                       "filePath": "{{item.filePath}}"
                     },
-                    "enabled": true
+                    "enabled": "{{event.value}}"
                   }
-                },
-                "disabledIf": {
-                  "path": "item.enabled",
-                  "equals": true
-                }
-              },
-              {
-                "label": "停用",
-                "variant": "text",
-                "onTap": {
-                  "action": "startup.set_enabled",
-                  "params": {
-                    "item": {
-                      "name": "{{item.name}}",
-                      "command": "{{item.command}}",
-                      "kind": "{{item.kind}}",
-                      "scope": "{{item.scope}}",
-                      "location": "{{item.location}}",
-                      "approvedLocation": "{{item.approvedLocation}}",
-                      "filePath": "{{item.filePath}}"
-                    },
-                    "enabled": false
-                  }
-                },
-                "disabledIf": {
-                  "path": "item.enabled",
-                  "equals": false
                 }
               },
               {
