@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "hostApiVersion": 1,
+  "uiSchemaVersion": 1,
+  "id": "com.dobuilder.browser_automation",
+  "name": "无头浏览器自动化",
+  "version": "1.0.0",
+  "description": "通过 CEF 无头会话提供网页自动化 API：打开隔离会话、跳转、执行脚本、点击、填写、等待、读取内容、截图、Cookie 与网络记录；供其它插件与自动化脚本按 sessionId 调用。",
+  "minAppVersion": "1.0.0",
+  "kind": "capability",
+  "requiresComponents": ["cef"],
+  "compatibility": {
+    "roles": [],
+    "platforms": []
+  },
+  "permissions": ["component.browser"],
+  "uses": [
+    "browser.session.open",
+    "browser.session.close",
+    "browser.session.list",
+    "browser.page.goto",
+    "browser.page.evaluate",
+    "browser.page.wait_for",
+    "browser.page.click",
+    "browser.page.fill",
+    "browser.page.content",
+    "browser.page.screenshot",
+    "browser.page.cookies",
+    "browser.page.network"
+  ],
+  "runtime": {
+    "entry": "main.js"
+  },
+  "actions": ["run", "status", "close"]
+}
