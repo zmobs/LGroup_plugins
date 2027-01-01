@@ -17,6 +17,27 @@
   "uses": ["calendar.dataset.fetch"],
   "actions": ["calendar.workday", "workday.collect"],
   "provides": ["calendar.workday"],
+  "dashboard": {
+    "panels": [
+      {
+        "id": "com.dobuilder.workday_cn.workday",
+        "title": "中国大陆-法定工作日",
+        "description": "今天是否工作日、最近工作日、数据覆盖范围与下一个放假日；由工作日能力插件提供。",
+        "icon": "event_available",
+        "group": "内置",
+        "priority": 0,
+        "display": "text",
+        "dataSource": "com.dobuilder.workday_cn.workday",
+        "metrics": [
+          "com.dobuilder.workday_cn.workday.nextWorkday",
+          "com.dobuilder.workday_cn.workday.today.isWorkday",
+          "com.dobuilder.workday_cn.workday.coverageEnd",
+          "com.dobuilder.workday_cn.workday.dataVersion",
+          "com.dobuilder.workday_cn.workday.nextHoliday"
+        ]
+      }
+    ]
+  },
   "vision": {
     "points": [
       {
