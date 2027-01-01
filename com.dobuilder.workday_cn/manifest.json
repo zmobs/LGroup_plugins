@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "com.dobuilder.workday_cn",
+  "name": "中国大陆-法定工作日",
+  "version": "1.0.0",
+  "description": "提供中国大陆法定工作日能力（calendar.workday / cn-workday）与只读观测点；数据由宿主采集并验签，本地判定规则在本插件内实现。",
+  "minAppVersion": "1.0.0",
+  "kind": "capability",
+  "compatibility": {
+    "roles": ["primary"],
+    "platforms": []
+  },
+  "runtime": {
+    "entry": "main.js"
+  },
+  "uses": ["calendar.dataset.fetch"],
+  "actions": ["calendar.workday", "workday.collect"],
+  "provides": ["calendar.workday"],
+  "vision": {
+    "points": [
+      {
+        "id": "workday",
+        "title": "中国大陆-法定工作日",
+        "description": "今天是否工作日、最近工作日、数据覆盖范围与下一个放假日；业务规则由插件实现。",
+        "mode": "pull",
+        "action": "workday.collect",
+        "schedule": { "kind": "interval", "seconds": 86400 },
+        "scheduleEditable": "free",
+        "stalenessTtlSeconds": 1209600,
+        "cacheTtlSeconds": 1209600,
+        "primaryMetricId": "nextWorkday",
+        "priority": 0,
+        "metrics": [
+          {
+            "id": "nextWorkday",
+            "label": "最近工作日",
+            "kind": "text",
+            "role": "display"
+          },
+          {
+            "id": "today.isWorkday",
+            "label": "今天",
+            "kind": "text",
+            "role": "display"
+          },
+          {
+            "id": "coverageEnd",
+            "label": "数据覆盖至",
+            "kind": "text",
+            "role": "display"
+          },
+          {
+            "id": "dataVersion",
+            "label": "数据版本",
+            "kind": "text",
+            "role": "display"
+          },
+          {
+            "id": "nextHoliday",
+            "label": "下一个放假日",
+            "kind": "text",
+            "role": "display"
+          }
+        ]
+      }
+    ]
+  }
+}
